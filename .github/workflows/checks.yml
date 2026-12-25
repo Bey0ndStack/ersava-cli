@@ -1,0 +1,87 @@
+name: Checks
+
+# The same as the job "Go" where this code is written, so that this repository stands on its own.
+# When main is green and VERSION names a version that was never released, it is released.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: All checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .go-version
+          cache: false # nothing to download: the programs use the standard library only
+
+      - name: Formatting and vet
+        run: |
+          test -z "$(gofmt -l . | tee /dev/stderr)"
+          go vet ./...
+
+      # The agent's tests need a real Docker and root: they build, release, break, save and destroy
+      # with the images Ersava names in its plans.
+      - name: Tests with a real Docker (coverage at least 80%)
+        run: |
+          sudo env "PATH=$PATH" "GOCACHE=$(go env GOCACHE)" go test -tags docker -timeout 15m \
+            -coverpkg=./internal/... -coverprofile="$RUNNER_TEMP/cover" ./...
+          go tool cover -func="$RUNNER_TEMP/cover" | awk '/^total:/ { print; if ($3 + 0 < 80) exit 1 }'
+
+      # One package at a time: the machines of a private repository have two processors, and a visitor
+      # of the bridge waits three seconds for its turn. With all packages at once it waits longer.
+      - name: Race detector
+        run: go test -race -p 1 ./...
+
+      - name: Known vulnerabilities (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+      - name: Build for every system, twice with the same result
+        run: |
+          scripts/build.sh 0.0.0 > "$RUNNER_TEMP/first"
+          scripts/build.sh 0.0.0 | diff "$RUNNER_TEMP/first" -
+
+      - name: The installer and the version
+        id: version
+        run: |
+          shellcheck install.sh scripts/*.sh
+          version=$(cat VERSION)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -qxF "## $version" CHANGELOG.md || { echo "::error::CHANGELOG.md does not say what is new in $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ -z "$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/v$version")" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    name: Release
+    needs: check
+    if: needs.check.outputs.release == 'true' && github.repository == 'Bey0ndStack/ersava-cli'
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.check.outputs.version }}

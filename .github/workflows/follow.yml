@@ -1,0 +1,62 @@
+name: Follow Ersava
+
+# The programs are written in Bey0ndStack/ersava, which is not public. After each merge its workflow
+# "Programs" leaves the folder go/ in the registry; this one takes it from there. Each side uses only
+# the identity GitHub gives a job, so no key is kept anywhere (ADR-118).
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: follow
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    name: Take the newest state
+    if: github.repository == 'Bey0ndStack/ersava-cli' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # to start the checks: what a job pushes starts nothing by itself
+      contents: write
+      packages: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Take, compare, keep
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/bey0ndstack/ersava-cli-source:main
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN" 2> /dev/null
+          docker pull --quiet "$IMAGE"
+          about() { docker image inspect --format "{{index .Config.Labels \"$1\"}}" "$IMAGE"; }
+          commit=$(about org.opencontainers.image.revision) tree=$(about ersava.tree)
+          [[ $commit =~ ^[0-9a-f]{40}$ && $tree =~ ^[0-9a-f]{40}$ ]]
+          if [ "$tree" = "$(git rev-parse 'HEAD^{tree}')" ]; then
+            echo "This is the newest state (${commit:0:12})." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          box=$(docker create "$IMAGE" nothing)
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          docker cp --quiet "$box:/go/." .
+          git add --all --force .
+          [ "$(git write-tree)" = "$tree" ] || { echo "::error::The files are not the ones that were left there."; exit 1; }
+          if ! git diff --cached --quiet -- .github/workflows; then
+            echo "::error::A workflow changed, and GitHub lets no workflow do that. In ersava: scripts/publish-cli.sh --push"
+            exit 1
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message "The programs of Ersava at ${commit:0:12}"
+          git push --quiet "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:main
+          gh workflow run checks.yml --ref main
+          git show --stat --format=%s HEAD | tee -a "$GITHUB_STEP_SUMMARY"

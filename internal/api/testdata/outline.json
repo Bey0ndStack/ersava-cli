@@ -1,0 +1,2127 @@
+{
+ "routes": [
+  "DELETE /assistant/questions/{question_id}/thread",
+  "DELETE /auth/me",
+  "DELETE /channels/{channel_id}",
+  "DELETE /clients/{client_id}",
+  "DELETE /environments/{environment_id}",
+  "DELETE /environments/{environment_id}/awake",
+  "DELETE /environments/{environment_id}/domain",
+  "DELETE /environments/{environment_id}/pipelines/{trust_id}",
+  "DELETE /servers/{server_id}",
+  "DELETE /teams/{team_id}/apps/{app_id}",
+  "DELETE /teams/{team_id}/exceptions/{exception_id}",
+  "DELETE /teams/{team_id}/gitlab/{connection_id}",
+  "DELETE /teams/{team_id}/invitations/{invitation_id}",
+  "DELETE /teams/{team_id}/members/{user_id}",
+  "DELETE /teams/{team_id}/support",
+  "DELETE /teams/{team_id}/tokens/{token_id}",
+  "GET /agent/install.sh",
+  "GET /agent/v1/program",
+  "GET /agent/v1/work/{work_id}/source",
+  "GET /analyses/{analysis_id}",
+  "GET /analyses/{analysis_id}/activity",
+  "GET /analyses/{analysis_id}/proposal",
+  "GET /analyses/{analysis_id}/services",
+  "GET /architectures/{architecture_id}/versions/{version_number}",
+  "GET /architectures/{architecture_id}/versions/{version_number}/code",
+  "GET /architectures/{architecture_id}/versions/{version_number}/code.zip",
+  "GET /architectures/{architecture_id}/versions/{version_number}/reasons",
+  "GET /architectures/{architecture_id}/versions/{version_number}/template",
+  "GET /assistant/questions/{question_id}",
+  "GET /assistant/questions/{question_id}/thread",
+  "GET /auth/github/callback",
+  "GET /auth/github/login",
+  "GET /auth/gitlab/callback",
+  "GET /auth/gitlab/login",
+  "GET /auth/google/callback",
+  "GET /auth/google/login",
+  "GET /auth/me",
+  "GET /auth/ways",
+  "GET /aws-accounts/{account_id}/onboarding",
+  "GET /clients/{client_id}",
+  "GET /clients/{client_id}/costs",
+  "GET /clients/{client_id}/report",
+  "GET /deliveries/{delivery_id}",
+  "GET /deployments/{deployment_id}",
+  "GET /deployments/{deployment_id}/audit",
+  "GET /deployments/{deployment_id}/code",
+  "GET /deployments/{deployment_id}/code.zip",
+  "GET /environments/{environment_id}",
+  "GET /environments/{environment_id}/alerts",
+  "GET /environments/{environment_id}/delivery",
+  "GET /environments/{environment_id}/domain",
+  "GET /environments/{environment_id}/estimate",
+  "GET /environments/{environment_id}/hours",
+  "GET /environments/{environment_id}/pipelines",
+  "GET /environments/{environment_id}/previews",
+  "GET /environments/{environment_id}/variables",
+  "GET /github/access",
+  "GET /guide",
+  "GET /guide/{slug}",
+  "GET /health/db",
+  "GET /invoices/{invoice_id}",
+  "GET /knowledge/search",
+  "GET /meta",
+  "GET /network/egress-ip",
+  "GET /overview",
+  "GET /overview/crew",
+  "GET /plans",
+  "GET /plans/estimate",
+  "GET /programs/install.sh",
+  "GET /projects",
+  "GET /projects/{project_id}",
+  "GET /projects/{project_id}/analyses",
+  "GET /projects/{project_id}/architectures",
+  "GET /projects/{project_id}/deployments",
+  "GET /projects/{project_id}/detached",
+  "GET /projects/{project_id}/environment-sizes",
+  "GET /projects/{project_id}/environments",
+  "GET /projects/{project_id}/handover",
+  "GET /projects/{project_id}/previews",
+  "GET /projects/{project_id}/repositories",
+  "GET /readings/{reading_id}",
+  "GET /repositories/{repo_id}",
+  "GET /repositories/{repo_id}/analyses",
+  "GET /repositories/{repo_id}/branches",
+  "GET /repositories/{repo_id}/commits",
+  "GET /servers/{server_id}",
+  "GET /status",
+  "GET /teams",
+  "GET /teams/{team_id}",
+  "GET /teams/{team_id}/apps",
+  "GET /teams/{team_id}/audit",
+  "GET /teams/{team_id}/audit/actions",
+  "GET /teams/{team_id}/audit/export",
+  "GET /teams/{team_id}/audit/verification",
+  "GET /teams/{team_id}/aws-accounts",
+  "GET /teams/{team_id}/billing",
+  "GET /teams/{team_id}/channels",
+  "GET /teams/{team_id}/clients",
+  "GET /teams/{team_id}/closing",
+  "GET /teams/{team_id}/costs",
+  "GET /teams/{team_id}/exceptions",
+  "GET /teams/{team_id}/gitlab",
+  "GET /teams/{team_id}/gitlab/projects",
+  "GET /teams/{team_id}/invitations",
+  "GET /teams/{team_id}/members",
+  "GET /teams/{team_id}/projects",
+  "GET /teams/{team_id}/servers",
+  "GET /teams/{team_id}/support",
+  "GET /teams/{team_id}/tokens",
+  "PATCH /aws-accounts/{account_id}",
+  "PATCH /channels/{channel_id}",
+  "PATCH /clients/{client_id}",
+  "PATCH /environments/{environment_id}",
+  "PATCH /projects/{project_id}",
+  "PATCH /servers/{server_id}",
+  "PATCH /teams/{team_id}",
+  "PATCH /teams/{team_id}/members/{user_id}",
+  "POST /agent/v1/join",
+  "POST /agent/v1/questions/{question_id}/answer",
+  "POST /agent/v1/work",
+  "POST /agent/v1/work/{work_id}/outcome",
+  "POST /agent/v1/work/{work_id}/report",
+  "POST /analyses/{analysis_id}/answers",
+  "POST /analyses/{analysis_id}/architectures",
+  "POST /analyses/{analysis_id}/cancel",
+  "POST /analyses/{analysis_id}/pull-request",
+  "POST /architectures/clarify",
+  "POST /architectures/{architecture_id}/versions/{version_number}/edit",
+  "POST /assistant/questions",
+  "POST /assistant/questions/{question_id}/go-on",
+  "POST /assistant/questions/{question_id}/plan",
+  "POST /auth/dev-login",
+  "POST /auth/email-login",
+  "POST /auth/logout",
+  "POST /auth/logout-everywhere",
+  "POST /aws-accounts/{account_id}/verify",
+  "POST /channels/{channel_id}/test",
+  "POST /deployments/{deployment_id}/apply",
+  "POST /deployments/{deployment_id}/approve",
+  "POST /deployments/{deployment_id}/cancel",
+  "POST /deployments/{deployment_id}/promote",
+  "POST /environments/{environment_id}/advice",
+  "POST /environments/{environment_id}/advice/use",
+  "POST /environments/{environment_id}/attach",
+  "POST /environments/{environment_id}/awake",
+  "POST /environments/{environment_id}/deliveries",
+  "POST /environments/{environment_id}/destroy",
+  "POST /environments/{environment_id}/detach",
+  "POST /environments/{environment_id}/domain",
+  "POST /environments/{environment_id}/end",
+  "POST /environments/{environment_id}/estimate",
+  "POST /environments/{environment_id}/hours/estimate",
+  "POST /environments/{environment_id}/keep",
+  "POST /environments/{environment_id}/logs",
+  "POST /environments/{environment_id}/metrics",
+  "POST /environments/{environment_id}/pipelines",
+  "POST /environments/{environment_id}/rollback",
+  "POST /invitations/accept",
+  "POST /invitations/preview",
+  "POST /invoices/{invoice_id}/pay",
+  "POST /oauth/allow",
+  "POST /oauth/register",
+  "POST /oauth/token",
+  "POST /oauth/wish",
+  "POST /pipelines/sign-in",
+  "POST /projects/{project_id}/archive",
+  "POST /projects/{project_id}/deployments",
+  "POST /projects/{project_id}/environments",
+  "POST /projects/{project_id}/repositories",
+  "POST /repositories/{repo_id}/analyses",
+  "POST /repositories/{repo_id}/sync",
+  "POST /servers/{server_id}/install-command",
+  "POST /support/enter",
+  "POST /support/leave",
+  "POST /teams",
+  "POST /teams/{team_id}/aws-accounts",
+  "POST /teams/{team_id}/channels",
+  "POST /teams/{team_id}/clients",
+  "POST /teams/{team_id}/close",
+  "POST /teams/{team_id}/exceptions",
+  "POST /teams/{team_id}/gitlab",
+  "POST /teams/{team_id}/invitations",
+  "POST /teams/{team_id}/projects",
+  "POST /teams/{team_id}/servers",
+  "POST /teams/{team_id}/slack",
+  "POST /teams/{team_id}/tokens",
+  "POST /webhooks/aws-alarms",
+  "POST /webhooks/github",
+  "POST /webhooks/gitlab",
+  "POST /webhooks/payments/{name}",
+  "PUT /aws-accounts/{account_id}/costs",
+  "PUT /environments/{environment_id}/delivery",
+  "PUT /environments/{environment_id}/hours",
+  "PUT /environments/{environment_id}/previews",
+  "PUT /environments/{environment_id}/variables",
+  "PUT /repositories/{repo_id}/deployment-branch",
+  "PUT /teams/{team_id}/billing/details",
+  "PUT /teams/{team_id}/billing/limits",
+  "PUT /teams/{team_id}/plan",
+  "PUT /teams/{team_id}/support"
+ ],
+ "schemas": {
+  "AWSAccountConnectRequest": {
+   "aws_account_id": false,
+   "client_id": true,
+   "default_region": false
+  },
+  "AWSAccountRead": {
+   "aws_account_id": false,
+   "client_id": true,
+   "connected_at": false,
+   "default_region": false,
+   "external_id": false,
+   "external_id_enforced": true,
+   "id": false,
+   "last_verified_at": true,
+   "onboarding_stack": true,
+   "onboarding_version": true,
+   "role_arn": true,
+   "state_bucket": true,
+   "status": false,
+   "team_id": false,
+   "verification_message": true,
+   "verified_identity_arn": true
+  },
+  "AWSAccountUpdate": {
+   "client_id": true
+  },
+  "About": {
+   "client_id": true,
+   "client_name": false,
+   "redirect_uris": false
+  },
+  "ActivityRead": {
+   "analysis_id": false,
+   "attempts": false,
+   "cancel_requested": false,
+   "heartbeat_at": true,
+   "runs": false,
+   "status": false,
+   "terminal": false
+  },
+  "Actor": {
+   "kind": false,
+   "name": true,
+   "token": true,
+   "you": false
+  },
+  "AdviceList": {
+   "advice": false,
+   "days": false,
+   "enough": false,
+   "message": true,
+   "reading_id": true,
+   "state": false
+  },
+  "AdviceRead": {
+   "changes": false,
+   "key": false,
+   "kind": false,
+   "monthly_after": true,
+   "monthly_before": true,
+   "not_possible": true,
+   "title": false,
+   "wanted": false,
+   "why": false
+  },
+  "AdviceRequest": {
+   "reading_id": true
+  },
+  "AdviceUse": {
+   "changes": false
+  },
+  "AdviceUsed": {
+   "deployment_id": false
+  },
+  "AgentRunRead": {
+   "agent_type": false,
+   "completed_at": true,
+   "duration_ms": true,
+   "error_code": true,
+   "error_message": true,
+   "id": false,
+   "input": true,
+   "model": true,
+   "output": true,
+   "started_at": true,
+   "status": false,
+   "tasks": false,
+   "usage": true
+  },
+  "AgentTaskRead": {
+   "completed_at": true,
+   "duration_ms": true,
+   "error_code": true,
+   "error_message": true,
+   "id": false,
+   "output": true,
+   "started_at": true,
+   "status": false,
+   "step_order": false,
+   "task_type": false
+  },
+  "AlertRead": {
+   "closed_at": true,
+   "id": false,
+   "kind": false,
+   "message": false,
+   "opened_at": false,
+   "status": false,
+   "subject": false
+  },
+  "AlertSettings": {
+   "cpu_percent": false,
+   "errors_percent": false,
+   "memory_percent": false,
+   "resources": false,
+   "site": false
+  },
+  "AlertsRead": {
+   "open": false,
+   "past": false,
+   "site": true,
+   "waits_for_deployment": false
+  },
+  "Allow": {
+   "scopes": false,
+   "team_id": false,
+   "wish": false
+  },
+  "Allowed": {
+   "address": false
+  },
+  "AnalysisCreate": {
+   "branch": true,
+   "commit_sha": true,
+   "keep_answers": false
+  },
+  "AnalysisJobRead": {
+   "attempts": false,
+   "branch_name": true,
+   "cancel_requested": false,
+   "commit_id": false,
+   "commit_sha": false,
+   "completed_at": true,
+   "created_at": false,
+   "duration_ms": true,
+   "error_code": true,
+   "error_message": true,
+   "id": false,
+   "parent_analysis_id": true,
+   "project_id": false,
+   "report": true,
+   "repository_id": false,
+   "requested_by": true,
+   "services_count": false,
+   "started_at": true,
+   "status": false,
+   "terminal": false,
+   "user_answers": false,
+   "warnings": false
+  },
+  "AnnouncementRead": {
+   "ends_at": true,
+   "id": false,
+   "kind": false,
+   "parts": false,
+   "said": false,
+   "starts_at": false,
+   "title": false
+  },
+  "Answer": {
+   "error": false,
+   "logs": true,
+   "metrics": true
+  },
+  "AnswerPage": {
+   "anchor": false,
+   "page": false,
+   "title": false
+  },
+  "AnswerRead": {
+   "because": false,
+   "by_rules": false,
+   "certainty": false,
+   "pages": false,
+   "suggestion": true,
+   "text": false
+  },
+  "AnswersCreate": {
+   "answers": false
+  },
+  "AppDoing": {
+   "errors": false,
+   "requests": false,
+   "services": false
+  },
+  "AppRead": {
+   "created_at": false,
+   "goes_to": false,
+   "host": true,
+   "id": false,
+   "name": false,
+   "refreshed_at": true,
+   "scopes": false,
+   "user_id": false,
+   "user_name": true
+  },
+  "AppTeam": {
+   "apps": false,
+   "id": false,
+   "may_allow": false,
+   "name": false
+  },
+  "ApprovalDecisionRequest": {
+   "decision": false,
+   "plan_hash": false,
+   "reason": true
+  },
+  "ApprovalRead": {
+   "approved_by": true,
+   "by": true,
+   "consumed_at": true,
+   "decided_at": true,
+   "deployment_id": true,
+   "expires_at": true,
+   "id": false,
+   "plan_hash": true,
+   "reason": true,
+   "requested_at": false,
+   "requested_by": false,
+   "status": false
+  },
+  "AppsRead": {
+   "address": false,
+   "apps": false
+  },
+  "ArchitectureClarifyRequest": {
+   "conversation_history": false
+  },
+  "ArchitectureClarifyResponse": {
+   "inferred_partial": false,
+   "questions": false,
+   "status": false,
+   "workload_profile": true
+  },
+  "ArchitectureEditRequest": {
+   "canvas_events": false,
+   "chat_message": true
+  },
+  "ArchitectureEditResponse": {
+   "applied_ops": false,
+   "conflicts": false,
+   "diff_summary": false,
+   "version": false
+  },
+  "ArchitectureGenerateRequest": {
+   "allow_blocked": false,
+   "name": true,
+   "region": true,
+   "workload_profile": true
+  },
+  "ArchitectureRead": {
+   "created_at": false,
+   "id": false,
+   "latest_version": true,
+   "name": false,
+   "project_id": false,
+   "status": false,
+   "updated_at": false,
+   "versions_count": false
+  },
+  "ArchitectureTemplateResponse": {
+   "deploy_commands": false,
+   "format": false,
+   "network_mode": false,
+   "region": false,
+   "stack_name": false,
+   "template_yaml": false,
+   "validation": false
+  },
+  "ArchitectureVersionRead": {
+   "architecture_data": false,
+   "architecture_id": false,
+   "created_at": false,
+   "created_by": true,
+   "id": false,
+   "monthly_cost": false,
+   "source_analysis_id": true,
+   "status": false,
+   "version_number": false
+  },
+  "AskRequest": {
+   "after": true,
+   "deployment_id": true,
+   "environment_id": true,
+   "question": false,
+   "team_id": true
+  },
+  "Asked": {
+   "questions": false
+  },
+  "AttachedRead": {
+   "id": false
+  },
+  "Attention": {
+   "deployment_id": true,
+   "environment": false,
+   "kind": false,
+   "project_id": false,
+   "project_name": false,
+   "since": false,
+   "text": false
+  },
+  "AuditActions": {
+   "actions": false
+  },
+  "AuditEntryRead": {
+   "action": false,
+   "actor": true,
+   "actor_user_id": true,
+   "created_at": false,
+   "details": false,
+   "entry_hash": false,
+   "id": false,
+   "ip": true,
+   "plan_hash": true,
+   "target_id": true,
+   "target_type": false
+  },
+  "AuditPage": {
+   "entries": false,
+   "next": true
+  },
+  "AuditVerification": {
+   "broken_entry_id": true,
+   "checked_at": false,
+   "entries": false,
+   "intact": false
+  },
+  "AwakeRequest": {
+   "hours": false
+  },
+  "BillingDetails": {
+   "address": true,
+   "name": true,
+   "phone": true,
+   "tax_id": true
+  },
+  "BillingRead": {
+   "accounts": false,
+   "credit": false,
+   "details": false,
+   "enabled": false,
+   "invoices": false,
+   "limits": false,
+   "may_change": false,
+   "month": true,
+   "plan": true,
+   "plan_name": true,
+   "plans": false,
+   "runs": false,
+   "spend": false,
+   "unpaid_since": true
+  },
+  "BranchRead": {
+   "id": false,
+   "is_default": false,
+   "is_deployment_branch": false,
+   "name": false,
+   "repository_id": false
+  },
+  "Buyer": {
+   "address": true,
+   "name": false,
+   "tax_id": true
+  },
+  "CacheSettings": {
+   "node_type": false,
+   "standby": false
+  },
+  "Change": {
+   "service": true,
+   "setting": false,
+   "to": false
+  },
+  "ChannelCreate": {
+   "kind": false,
+   "name": true,
+   "project_id": true,
+   "topics": false,
+   "url": true
+  },
+  "ChannelCreated": {
+   "created_at": false,
+   "id": false,
+   "kind": false,
+   "last_error": true,
+   "last_sent_at": true,
+   "name": false,
+   "project_id": true,
+   "signing_key": true,
+   "topics": false,
+   "user_id": true
+  },
+  "ChannelRead": {
+   "created_at": false,
+   "id": false,
+   "kind": false,
+   "last_error": true,
+   "last_sent_at": true,
+   "name": false,
+   "project_id": true,
+   "topics": false,
+   "user_id": true
+  },
+  "ChannelUpdate": {
+   "topics": false
+  },
+  "ChannelsRead": {
+   "available": false,
+   "channels": false
+  },
+  "ClientCreate": {
+   "name": false,
+   "report_language": false
+  },
+  "ClientName": {
+   "id": false,
+   "name": false
+  },
+  "ClientPlace": {
+   "id": false,
+   "kind": false,
+   "name": false
+  },
+  "ClientProject": {
+   "id": false,
+   "name": false
+  },
+  "ClientRead": {
+   "aws_usd": false,
+   "created_at": false,
+   "id": false,
+   "name": false,
+   "open_alerts": false,
+   "people": false,
+   "places": false,
+   "projects": false,
+   "report_language": false,
+   "running": false,
+   "team_id": false
+  },
+  "ClientUpdate": {
+   "name": true,
+   "report_language": true
+  },
+  "Closed": {
+   "closed": false,
+   "invoice_id": true
+  },
+  "ClosingRead": {
+   "aws_accounts": false,
+   "open_invoices": false,
+   "servers": false,
+   "still_there": false
+  },
+  "CodeAccess": {
+   "available": false,
+   "mine": true,
+   "others": false,
+   "url": false
+  },
+  "CodeFile": {
+   "content": false,
+   "path": false,
+   "shared": false
+  },
+  "CodeRead": {
+   "files": false,
+   "name": false
+  },
+  "CommitRead": {
+   "author_name": true,
+   "branch_id": false,
+   "committed_at": false,
+   "id": false,
+   "message": false,
+   "repository_id": false,
+   "sha": false
+  },
+  "ConnectAddress": {
+   "url": false
+  },
+  "ConnectStart": {
+   "project_id": true,
+   "writes": false
+  },
+  "ConnectionRead": {
+   "account_name": false,
+   "created_at": false,
+   "id": false,
+   "repositories": false,
+   "user_id": false,
+   "user_name": true,
+   "writes": false
+  },
+  "ConsentGive": {
+   "hours": false
+  },
+  "CostAccount": {
+   "aws_account_id": false,
+   "costs_error": true,
+   "costs_read_at": true,
+   "id": false,
+   "reads_costs": false
+  },
+  "CostMonth": {
+   "first": false,
+   "projects": false
+  },
+  "CrewMember": {
+   "done": false,
+   "key": false,
+   "last_at": true,
+   "working": false
+  },
+  "Criterion": {
+   "id": false,
+   "name": false,
+   "weight": false,
+   "why": false
+  },
+  "DatabaseSettings": {
+   "backup_days": false,
+   "final_snapshot": false,
+   "instance_class": false,
+   "max_storage_gb": false,
+   "multi_az": false,
+   "require_tls": false,
+   "storage_gb": false
+  },
+  "DeliveryCheck": {
+   "name": false,
+   "state": false
+  },
+  "DeliveryOverview": {
+   "approved_by": true,
+   "branches": false,
+   "has_webhook": false,
+   "host": true,
+   "recent": false,
+   "repository": true,
+   "rule": false
+  },
+  "DeliveryRead": {
+   "analysis_id": true,
+   "automatic": false,
+   "branch": false,
+   "checks": false,
+   "commit_message": false,
+   "commit_sha": false,
+   "completed_at": true,
+   "created_at": false,
+   "deployment_id": true,
+   "deployment_status": true,
+   "environment_id": false,
+   "id": false,
+   "reason": true,
+   "repository_id": false,
+   "status": false,
+   "terminal": false
+  },
+  "DeliveryRequest": {
+   "commit_sha": true
+  },
+  "DeliveryRule": {
+   "approval": false,
+   "branch": true,
+   "on_push": false,
+   "required_checks": false,
+   "show_in_repository": false,
+   "undo_failed": false,
+   "wait_for_checks": false
+  },
+  "DeployedService": {
+   "command": true,
+   "cpu": false,
+   "image_uri": true,
+   "max_tasks": false,
+   "memory": false,
+   "min_tasks": false,
+   "name": false,
+   "path": true,
+   "release_command": true
+  },
+  "DeploymentBranchUpdate": {
+   "branch_name": false
+  },
+  "DeploymentCreateRequest": {
+   "allow_missing_variables": false,
+   "analysis_id": true,
+   "architecture_version_id": false,
+   "environment_id": false,
+   "source": false
+  },
+  "DeploymentEnvironment": {
+   "id": false,
+   "name": false,
+   "size": false
+  },
+  "DeploymentRead": {
+   "access": false,
+   "addresses": false,
+   "allowed_cidrs": false,
+   "analysis_id": false,
+   "approval": true,
+   "architecture_id": false,
+   "architecture_version": false,
+   "architecture_version_id": false,
+   "aws_account_id": true,
+   "cancel_requested": false,
+   "commit_id": false,
+   "commit_sha": false,
+   "completed_at": true,
+   "cost_estimate": true,
+   "created_at": false,
+   "created_by": true,
+   "destroy_check": true,
+   "details_hidden": false,
+   "domain": true,
+   "environment": false,
+   "error_code": true,
+   "error_message": true,
+   "from_repository": false,
+   "health": true,
+   "id": false,
+   "kind": false,
+   "known_problems": false,
+   "monthly_budget_usd": true,
+   "monthly_cost_usd": true,
+   "outputs": true,
+   "permissions": false,
+   "plan_hash": true,
+   "plan_summary": true,
+   "policy_results": true,
+   "project_id": false,
+   "promoted_from_id": true,
+   "region": true,
+   "repository_id": false,
+   "requested_by": false,
+   "resources": false,
+   "rollback_target_id": true,
+   "rolled_back_from_id": true,
+   "server_id": true,
+   "server_name": true,
+   "services": false,
+   "sessions": false,
+   "site": true,
+   "started_at": true,
+   "status": false,
+   "steps": false,
+   "terminal": false,
+   "trigger_type": false,
+   "url": true,
+   "your_decision": true
+  },
+  "DeploymentStepRead": {
+   "completed_at": true,
+   "error_code": true,
+   "error_message": true,
+   "id": false,
+   "output_data": true,
+   "started_at": true,
+   "status": false,
+   "step_order": false,
+   "step_type": false
+  },
+  "DeploymentSummary": {
+   "commit_sha": false,
+   "completed_at": true,
+   "created_at": false,
+   "created_by": true,
+   "environment": false,
+   "error_code": true,
+   "error_message": true,
+   "id": false,
+   "kind": false,
+   "monthly_cost_usd": true,
+   "project_id": false,
+   "requested_by": false,
+   "status": false,
+   "terminal": false
+  },
+  "Design": {
+   "architecture_id": false,
+   "version_number": false
+  },
+  "DesignReasons": {
+   "criteria": false,
+   "left_out": false,
+   "options": false,
+   "pricing_as_of": true,
+   "requirements": false,
+   "unasked": false
+  },
+  "DestroyRequest": {
+   "confirm": false
+  },
+  "DetachRequest": {
+   "name": false
+  },
+  "DetachedRead": {
+   "detached_at": true,
+   "id": false,
+   "kept": false,
+   "name": false
+  },
+  "DevLoginRequest": {
+   "github_user_id": false
+  },
+  "DnsRecord": {
+   "name": false,
+   "purpose": false,
+   "type": false,
+   "value": false
+  },
+  "Doing": {
+   "cpu": false,
+   "disk": false,
+   "down": false,
+   "memory": false
+  },
+  "DomainRead": {
+   "name": false,
+   "records": false,
+   "status": false
+  },
+  "DomainRequest": {
+   "name": false
+  },
+  "DoorKey": {
+   "key": false
+  },
+  "EgressIpRead": {
+   "cidr": false,
+   "ip": false,
+   "source": false
+  },
+  "EmailLoginRequest": {
+   "email": false,
+   "name": true
+  },
+  "Entered": {
+   "team_id": false
+  },
+  "EnvironmentCreateRequest": {
+   "aws_account_id": true,
+   "name": false,
+   "only_from_here": false,
+   "server_id": true,
+   "settings": false,
+   "size": false
+  },
+  "EnvironmentOverview": {
+   "environment": false,
+   "health": false,
+   "monthly_usd": true,
+   "on": true,
+   "open_alerts": false,
+   "open_deployment_id": true,
+   "open_deployment_status": true,
+   "project_id": false,
+   "project_name": false,
+   "release": true,
+   "removed_at": true,
+   "team_id": false,
+   "url": true
+  },
+  "EnvironmentRead": {
+   "addresses": false,
+   "assistant_logs": false,
+   "aws_account_id": true,
+   "bridge_port": true,
+   "created_at": false,
+   "expires_at": true,
+   "four_eyes": false,
+   "guests": false,
+   "has_infrastructure": false,
+   "id": false,
+   "latest_deployment_id": true,
+   "latest_deployment_status": true,
+   "live_deployment_id": true,
+   "lives_with": true,
+   "name": false,
+   "open_alerts": false,
+   "other_servers": false,
+   "pending_settings": false,
+   "permissions": false,
+   "power": false,
+   "preview": true,
+   "preview_of_id": true,
+   "project_id": false,
+   "protected": false,
+   "restricted": false,
+   "second_factor": false,
+   "server_id": true,
+   "server_port": true,
+   "settings": false,
+   "size": false,
+   "updated_at": false,
+   "url": true
+  },
+  "EnvironmentSettings": {
+   "access": false,
+   "alerts": false,
+   "allowed_cidrs": false,
+   "cache": false,
+   "cpu": false,
+   "database": false,
+   "egress_ports": false,
+   "grows": false,
+   "log_days": false,
+   "max_tasks": false,
+   "memory": false,
+   "min_tasks": false,
+   "monthly_budget_usd": false,
+   "network": false,
+   "services": false
+  },
+  "EnvironmentUpdateRequest": {
+   "assistant_logs": true,
+   "aws_account_id": true,
+   "four_eyes": true,
+   "other_server_ids": true,
+   "protected": true,
+   "restricted": true,
+   "second_factor": true,
+   "server_id": true,
+   "settings": true
+  },
+  "EstimateLine": {
+   "basis": false,
+   "monthly_usd": false,
+   "part": false
+  },
+  "EstimateRead": {
+   "cache": false,
+   "database": true,
+   "lines": false,
+   "memory_mb": true,
+   "monthly_usd": false,
+   "pricing_as_of": true,
+   "region": true,
+   "services": false,
+   "shares_with": true,
+   "site": false
+  },
+  "EstimateRequest": {
+   "settings": false
+  },
+  "ExceptionCreate": {
+   "environment_id": true,
+   "project_id": false,
+   "role": false,
+   "user_id": false
+  },
+  "ExceptionRead": {
+   "created_at": false,
+   "environment_id": true,
+   "environment_name": true,
+   "id": false,
+   "project_id": false,
+   "project_name": false,
+   "role": false,
+   "user_id": false,
+   "user_name": true
+  },
+  "Facts": {
+   "arch": false,
+   "can": false,
+   "compose": false,
+   "cpus": false,
+   "disk_free_gb": false,
+   "disk_total_gb": false,
+   "docker": false,
+   "hostname": false,
+   "listeners": false,
+   "memory_mb": false,
+   "os": false,
+   "os_name": false,
+   "os_version": false
+  },
+  "GitHubAccessRead": {
+   "app_configured": false,
+   "app_install_url": true,
+   "app_installations": true,
+   "app_installations_usable": true,
+   "mode_for_public_repos": false,
+   "rate_limit_limit": true,
+   "rate_limit_remaining": true,
+   "token_configured": false,
+   "webhook_enabled": false
+  },
+  "Greeting": {
+   "facts": true,
+   "state": true,
+   "trusts": false,
+   "version": false
+  },
+  "HTTPValidationError": {
+   "detail": false
+  },
+  "Handover": {
+   "public_key": false,
+   "signature": false
+  },
+  "HandoverEnvironment": {
+   "architecture_id": true,
+   "commit_sha": true,
+   "domain": true,
+   "id": false,
+   "kept": false,
+   "monthly_usd": true,
+   "name": false,
+   "place": true,
+   "region": true,
+   "released_at": true,
+   "size": false,
+   "url": true,
+   "variables": false,
+   "version_number": true
+  },
+  "HandoverRead": {
+   "at": false,
+   "client": true,
+   "description": true,
+   "environments": false,
+   "project": false,
+   "repositories": false,
+   "team": false
+  },
+  "HandoverRepository": {
+   "name": false,
+   "owner": false,
+   "url": false
+  },
+  "HandoverVariable": {
+   "kind": false,
+   "name": false
+  },
+  "Health": {
+   "checked_at": true,
+   "result": true,
+   "since": true,
+   "state": false
+  },
+  "HoursRead": {
+   "awake_until": true,
+   "error": true,
+   "next_change": true,
+   "possible": false,
+   "power": false,
+   "rule": false,
+   "saves_usd": true,
+   "should_run": false,
+   "since": true
+  },
+  "ImageSource": {
+   "image_uri": false,
+   "type": false
+  },
+  "InfrastructureResourceRead": {
+   "aws_arn": true,
+   "aws_resource_id": true,
+   "id": false,
+   "region": false,
+   "resource_name": false,
+   "resource_type": false,
+   "status": false
+  },
+  "InstallCommand": {
+   "by_hand": false,
+   "command": false,
+   "expires_at": false,
+   "server": false
+  },
+  "InvitationCreate": {
+   "client_id": true,
+   "email": true,
+   "github_login": true,
+   "role": false
+  },
+  "InvitationCreated": {
+   "client_id": true,
+   "created_at": false,
+   "email": true,
+   "expires_at": false,
+   "github_login": true,
+   "id": false,
+   "link": false,
+   "role": false
+  },
+  "InvitationKey": {
+   "key": false
+  },
+  "InvitationPreview": {
+   "client": true,
+   "invited_by": true,
+   "is_you": false,
+   "person": false,
+   "role": false,
+   "team_name": false
+  },
+  "InvitationRead": {
+   "client_id": true,
+   "created_at": false,
+   "email": true,
+   "expires_at": false,
+   "github_login": true,
+   "id": false,
+   "role": false
+  },
+  "InvoiceRead": {
+   "bank_details": true,
+   "buyer": false,
+   "can_pay_online": false,
+   "credit": false,
+   "currency": false,
+   "due_at": false,
+   "id": false,
+   "issued_at": false,
+   "late": false,
+   "lines": false,
+   "name": false,
+   "paid_at": true,
+   "payments": false,
+   "period_end": false,
+   "period_start": false,
+   "plan_name": false,
+   "seller": false,
+   "status": false,
+   "subtotal": false,
+   "tax": false,
+   "tax_percent": false,
+   "team_id": false,
+   "total": false,
+   "void_reason": true
+  },
+  "InvoiceSummary": {
+   "currency": false,
+   "due_at": false,
+   "id": false,
+   "issued_at": false,
+   "late": false,
+   "name": false,
+   "paid_at": true,
+   "period_end": false,
+   "period_start": false,
+   "status": false,
+   "total": false
+  },
+  "JoinRequest": {
+   "facts": false,
+   "public_key": false,
+   "sealing_key": false,
+   "token": false,
+   "version": false
+  },
+  "Joined": {
+   "name": false,
+   "server_id": false,
+   "signing_key": false
+  },
+  "JoinedTeam": {
+   "team_id": false
+  },
+  "Keys": {
+   "access_token": false,
+   "expires_in": false,
+   "refresh_token": false,
+   "scope": false,
+   "token_type": false
+  },
+  "KnownProblem": {
+   "code": false,
+   "message": false,
+   "suggested_action": true
+  },
+  "KnownValue": {
+   "kind": false,
+   "value": true
+  },
+  "LeftOut": {
+   "name": false,
+   "reason": false
+  },
+  "LineChange": {
+   "after": false,
+   "before": false,
+   "line": false,
+   "reads": true
+  },
+  "LineRead": {
+   "amount": false,
+   "how": false,
+   "kind": false,
+   "project": true,
+   "project_id": true,
+   "text": false
+  },
+  "Listener": {
+   "port": false,
+   "process": false
+  },
+  "LogLine": {
+   "at": false,
+   "copy_id": false,
+   "service": false,
+   "text": false
+  },
+  "Logs": {
+   "lines": false,
+   "more": false
+  },
+  "LogsRequest": {
+   "health_checks": false,
+   "limit": false,
+   "search": true,
+   "service": true,
+   "since": true,
+   "until": true
+  },
+  "Me": {
+   "avatar_url": true,
+   "email": true,
+   "github_user_id": false,
+   "id": false,
+   "name": true,
+   "support": true
+  },
+  "MemberUpdate": {
+   "role": false
+  },
+  "Metrics": {
+   "series": false,
+   "step_s": false
+  },
+  "MetricsRequest": {
+   "hours": false
+  },
+  "MonthRead": {
+   "currency": false,
+   "first": false,
+   "last": false,
+   "lines": false,
+   "total": false
+  },
+  "Next": {
+   "handover": true,
+   "order": true,
+   "questions": false,
+   "seconds": false
+  },
+  "OnboardingRead": {
+   "boundary_arn": false,
+   "cli_command": false,
+   "external_id": false,
+   "platform_principal_arn": false,
+   "quick_create_url": true,
+   "region": false,
+   "role_arn": false,
+   "stack_name": false,
+   "state_bucket": false,
+   "template": false
+  },
+  "Option": {
+   "id": false,
+   "monthly_usd": true,
+   "name": false,
+   "price_note": false,
+   "scores": false,
+   "suits": false,
+   "summary": false
+  },
+  "Order": {
+   "body": false,
+   "signatures": false
+  },
+  "OtherServer": {
+   "id": false,
+   "name": false
+  },
+  "Outcome": {
+   "code": true,
+   "kept": false,
+   "message": true,
+   "ok": false,
+   "remaining": false,
+   "resources": false
+  },
+  "OverviewRead": {
+   "attention": false,
+   "environments": false,
+   "recent": false,
+   "waiting": false
+  },
+  "PageLink": {
+   "language": false,
+   "slug": false,
+   "summary": false,
+   "title": false
+  },
+  "PageRead": {
+   "language": false,
+   "sections": false,
+   "slug": false,
+   "summary": false,
+   "title": false
+  },
+  "PartRead": {
+   "key": false,
+   "name": false,
+   "note": true,
+   "state": false
+  },
+  "PassageRead": {
+   "anchor": false,
+   "by_meaning": false,
+   "by_words": false,
+   "heading": false,
+   "page": false,
+   "text": false,
+   "title": false
+  },
+  "PaymentPage": {
+   "url": false
+  },
+  "PaymentRead": {
+   "amount": false,
+   "created_at": false,
+   "provider": false,
+   "refunded": false,
+   "settled_at": true,
+   "status": false
+  },
+  "PipelineRepository": {
+   "default_branch": false,
+   "host": false,
+   "id": false,
+   "name": false
+  },
+  "PipelineSignIn": {
+   "environment": true,
+   "token": false
+  },
+  "PipelineSignedIn": {
+   "environment_id": false,
+   "expires_at": false,
+   "token": false
+  },
+  "PipelinesRead": {
+   "api_url": false,
+   "reference": false,
+   "repositories": false,
+   "trusts": false
+  },
+  "PlanChoice": {
+   "price_version_id": false
+  },
+  "PlanEstimate": {
+   "code": false,
+   "currency": false,
+   "fits": false,
+   "lines": false,
+   "name": false,
+   "total": false
+  },
+  "PlanLimits": {
+   "max_environments": true,
+   "max_projects": true,
+   "production": false
+  },
+  "PlanOffer": {
+   "a_month_like_today": true,
+   "code": false,
+   "currency": false,
+   "current": false,
+   "limits": false,
+   "name": false,
+   "price_version_id": false,
+   "prices": false
+  },
+  "PreviewRead": {
+   "copy_of": false,
+   "deployment_id": true,
+   "environment_id": false,
+   "expires_at": false,
+   "monthly_usd": true,
+   "name": false,
+   "pull_request": false,
+   "pull_request_url": false,
+   "reason": true,
+   "status": false,
+   "url": true
+  },
+  "PreviewRule": {
+   "branch": true,
+   "days": false,
+   "label": true,
+   "monthly_budget_usd": false,
+   "most": false,
+   "on": false,
+   "with_secrets": false
+  },
+  "PreviewsRead": {
+   "approved_by": true,
+   "monthly_usd": true,
+   "previews": false,
+   "repository": true,
+   "rule": false
+  },
+  "PricesRead": {
+   "ai_run": false,
+   "ai_runs_included": false,
+   "aws_share": false,
+   "aws_share_limit": true,
+   "environment": false,
+   "environments_included": false,
+   "project": false,
+   "projects_at_least": false,
+   "server": false
+  },
+  "Program": {
+   "folder": false,
+   "version": false
+  },
+  "ProjectCost": {
+   "client": true,
+   "client_id": true,
+   "project": false,
+   "project_id": false,
+   "usd": false
+  },
+  "ProjectCreate": {
+   "client_id": true,
+   "description": true,
+   "name": false
+  },
+  "ProjectEnvironment": {
+   "id": false,
+   "name": false,
+   "size": false
+  },
+  "ProjectRead": {
+   "client_id": true,
+   "client_name": true,
+   "created_at": false,
+   "deployment_count": false,
+   "description": true,
+   "environments": false,
+   "id": false,
+   "name": false,
+   "permissions": true,
+   "repository_count": false,
+   "status": false,
+   "team_id": false,
+   "team_name": true,
+   "updated_at": false
+  },
+  "ProjectUpdate": {
+   "client_id": true,
+   "description": true,
+   "name": true
+  },
+  "PromoteDeploymentRequest": {
+   "allow_missing_variables": false,
+   "environment_id": false
+  },
+  "Proposal": {
+   "can_open": false,
+   "files": false,
+   "into": true,
+   "left": false,
+   "why_not": true
+  },
+  "ProposedFile": {
+   "kind": false,
+   "lines": false,
+   "patch": false,
+   "path": false,
+   "why": false
+  },
+  "PublicPlan": {
+   "code": false,
+   "currency": false,
+   "limits": false,
+   "name": false,
+   "prices": false
+  },
+  "PublicPlans": {
+   "enabled": false,
+   "plans": false
+  },
+  "PullRequest": {
+   "author": true,
+   "branch": false,
+   "head": false,
+   "number": false,
+   "title": false
+  },
+  "PullRequestCreate": {
+   "infrastructure": true,
+   "paths": false
+  },
+  "PullRequestCreated": {
+   "url": false
+  },
+  "Question": {
+   "id": false,
+   "kind": false,
+   "question": false
+  },
+  "QuestionRead": {
+   "about": false,
+   "answer": true,
+   "created_at": false,
+   "deployment_id": true,
+   "environment_id": true,
+   "error_message": true,
+   "id": false,
+   "question": false,
+   "status": false,
+   "steps": false,
+   "thread_id": false
+  },
+  "ReadCosts": {
+   "on": false
+  },
+  "Reading": {
+   "id": true,
+   "logs": true,
+   "message": true,
+   "metrics": true,
+   "state": false
+  },
+  "RecentDeployment": {
+   "commit_sha": false,
+   "completed_at": true,
+   "created_at": false,
+   "created_by": true,
+   "environment": false,
+   "error_code": true,
+   "error_message": true,
+   "id": false,
+   "kind": false,
+   "monthly_cost_usd": true,
+   "project_id": false,
+   "project_name": false,
+   "requested_by": false,
+   "status": false,
+   "terminal": false
+  },
+  "Registered": {
+   "client_id": false,
+   "client_name": false,
+   "grant_types": false,
+   "redirect_uris": false,
+   "response_types": false,
+   "token_endpoint_auth_method": false
+  },
+  "RemoteProject": {
+   "path": false,
+   "private": false,
+   "url": false
+  },
+  "Report": {
+   "steps": false
+  },
+  "ReportEnvironment": {
+   "answered_percent": true,
+   "aws_counted": false,
+   "aws_usd": true,
+   "failed": false,
+   "health": true,
+   "hidden": false,
+   "id": false,
+   "minutes_down": false,
+   "name": false,
+   "outages": false,
+   "place": true,
+   "releases": false,
+   "size": false,
+   "url": true,
+   "watched": false
+  },
+  "ReportProject": {
+   "description": true,
+   "environments": false,
+   "id": false,
+   "name": false
+  },
+  "ReportRead": {
+   "aws_usd": true,
+   "client": false,
+   "first": false,
+   "language": false,
+   "last": false,
+   "projects": false,
+   "team": false
+  },
+  "ReportRelease": {
+   "approved_by": true,
+   "at": false,
+   "commit_sha": false,
+   "kind": false,
+   "message": false
+  },
+  "RepositoryConnect": {
+   "url": false
+  },
+  "RepositoryRead": {
+   "access_mode": false,
+   "branch_count": false,
+   "branches_truncated": false,
+   "connected_at": false,
+   "default_branch": false,
+   "deployment_branch": true,
+   "host": false,
+   "host_repository_id": false,
+   "id": false,
+   "is_private": false,
+   "last_synced_at": true,
+   "name": false,
+   "owner": false,
+   "project_id": false,
+   "updated_at": false,
+   "url": false
+  },
+  "RepositorySource": {
+   "type": false
+  },
+  "Requirement": {
+   "id": false,
+   "met_by": false,
+   "note": true,
+   "source": false,
+   "statement": false,
+   "where": false
+  },
+  "RollbackDeploymentRequest": {
+   "target_deployment_id": true
+  },
+  "RunningRelease": {
+   "at": false,
+   "by": false,
+   "commit_sha": false,
+   "deployment_id": false
+  },
+  "RunsRead": {
+   "included": true,
+   "made": false
+  },
+  "SaidRead": {
+   "at": false,
+   "text": false
+  },
+  "Score": {
+   "criterion": false,
+   "points": false,
+   "why": false
+  },
+  "SectionRead": {
+   "anchor": false,
+   "codes": false,
+   "heading": false,
+   "text": false
+  },
+  "Series": {
+   "name": false,
+   "of": false,
+   "points": false,
+   "unit": false
+  },
+  "ServerCreate": {
+   "client_id": true,
+   "name": false
+  },
+  "ServerEnvironment": {
+   "id": false,
+   "main": false,
+   "name": false,
+   "project_id": false,
+   "project_name": false
+  },
+  "ServerRead": {
+   "address": true,
+   "agent_version": true,
+   "client_id": true,
+   "created_at": false,
+   "environments": false,
+   "facts": true,
+   "id": false,
+   "inner_address": true,
+   "last_seen_at": true,
+   "name": false,
+   "newer_agent": true,
+   "online": false,
+   "problems": false,
+   "public": false,
+   "status": false
+  },
+  "ServerUpdate": {
+   "address": true,
+   "client_id": true,
+   "inner_address": true,
+   "name": true
+  },
+  "ServiceEstimate": {
+   "name": false,
+   "size": false,
+   "worker": false
+  },
+  "ServiceSize": {
+   "cpu": false,
+   "max_tasks": false,
+   "memory": false,
+   "min_tasks": false
+  },
+  "ShareStep": {
+   "percent": false,
+   "up_to_usd": true
+  },
+  "SiteCheckRead": {
+   "checked_at": true,
+   "result": true
+  },
+  "SizeRead": {
+   "monthly_usd": false,
+   "settings": false,
+   "size": false
+  },
+  "SlackRequest": {
+   "project_id": true,
+   "topics": false
+  },
+  "SlackStart": {
+   "url": false
+  },
+  "SpendRead": {
+   "expected": false,
+   "so_far": false
+  },
+  "SpendingLimits": {
+   "budget_stops": false,
+   "budget_usd": true,
+   "extra_ai_runs": false
+  },
+  "SpendingLimitsRead": {
+   "budget_stops": false,
+   "budget_usd": true,
+   "extra_ai_runs": false
+  },
+  "State": {
+   "apps": false,
+   "server": false
+  },
+  "StatusRead": {
+   "at": false,
+   "now": false,
+   "parts": false,
+   "past": false,
+   "planned": false
+  },
+  "StepRead": {
+   "failed": false,
+   "kind": false,
+   "number": false,
+   "text": false
+  },
+  "StepReport": {
+   "log": false,
+   "message": true,
+   "status": false,
+   "step": false
+  },
+  "StillThere": {
+   "environment": false,
+   "environment_id": false,
+   "moving": false,
+   "project": false,
+   "project_id": false
+  },
+  "SuggestedChange": {
+   "after": false,
+   "before": false,
+   "service": true,
+   "setting": false
+  },
+  "SuggestionRead": {
+   "changes": false,
+   "commit_sha": true,
+   "kind": false,
+   "monthly_after": true,
+   "monthly_before": true,
+   "not_possible": true,
+   "used_deployment_id": true,
+   "why": false
+  },
+  "SuggestionUsed": {
+   "deployment_id": false,
+   "project_id": false
+  },
+  "SupportGuest": {
+   "name": false,
+   "team_id": false,
+   "until": false
+  },
+  "SupportRead": {
+   "given_by": true,
+   "until": true,
+   "visits": false
+  },
+  "TeamAuditEntry": {
+   "action": false,
+   "actor_name": true,
+   "actor_token": true,
+   "actor_user_id": true,
+   "created_at": false,
+   "details": false,
+   "entry_hash": false,
+   "id": false,
+   "ip": true,
+   "plan_hash": true,
+   "target_id": true,
+   "target_name": true,
+   "target_type": false
+  },
+  "TeamClose": {
+   "name": false
+  },
+  "TeamCreate": {
+   "name": false
+  },
+  "TeamMemberRead": {
+   "avatar_url": true,
+   "client_id": true,
+   "email": true,
+   "joined_at": false,
+   "name": true,
+   "role": false,
+   "second_factor": true,
+   "user_id": false
+  },
+  "TeamRead": {
+   "apps": false,
+   "assistant": false,
+   "client": true,
+   "created_at": false,
+   "id": false,
+   "member_count": false,
+   "name": false,
+   "paused_reason": true,
+   "permissions": false,
+   "plan_code": false,
+   "project_count": false,
+   "role": false,
+   "unpaid": false
+  },
+  "TeamUpdate": {
+   "apps": true,
+   "assistant": true,
+   "name": true
+  },
+  "Thing": {
+   "id": true,
+   "name": false,
+   "type": false
+  },
+  "TokenCreate": {
+   "expires_in_days": false,
+   "name": false,
+   "scopes": false
+  },
+  "TokenCreated": {
+   "created_at": false,
+   "expires_at": false,
+   "id": false,
+   "last_used_at": true,
+   "name": false,
+   "prefix": false,
+   "scopes": false,
+   "token": false,
+   "user_id": false,
+   "user_name": true
+  },
+  "TokenRead": {
+   "created_at": false,
+   "expires_at": false,
+   "id": false,
+   "last_used_at": true,
+   "name": false,
+   "prefix": false,
+   "scopes": false,
+   "user_id": false,
+   "user_name": true
+  },
+  "TokenResponse": {
+   "access_token": false,
+   "token_type": false
+  },
+  "TrustCreate": {
+   "job_environment": true,
+   "ref": false,
+   "repository_id": false
+  },
+  "TrustRead": {
+   "created_at": false,
+   "created_by_name": true,
+   "host": false,
+   "id": false,
+   "job_environment": true,
+   "last_used_at": true,
+   "ref": false,
+   "repository": false
+  },
+  "ValidationError": {
+   "ctx": false,
+   "input": false,
+   "loc": false,
+   "msg": false,
+   "type": false
+  },
+  "VariableRead": {
+   "kind": false,
+   "name": false,
+   "plain_value": true,
+   "updated_at": false
+  },
+  "VariableWrite": {
+   "generate": false,
+   "kind": false,
+   "name": false,
+   "value": true
+  },
+  "VariablesRead": {
+   "missing": false,
+   "optional": false,
+   "pending": false,
+   "suggested": false,
+   "variables": false
+  },
+  "VariablesUpdateRequest": {
+   "remove": false,
+   "set": false
+  },
+  "VisitRead": {
+   "ended_at": true,
+   "expires_at": false,
+   "opened_at": false,
+   "reason": false,
+   "staff_login": false
+  },
+  "WaitingPlan": {
+   "access": false,
+   "commit_sha": false,
+   "completed_at": true,
+   "created_at": false,
+   "created_by": true,
+   "environment": false,
+   "error_code": true,
+   "error_message": true,
+   "id": false,
+   "kind": false,
+   "monthly_change": true,
+   "monthly_cost_usd": true,
+   "plan_summary": true,
+   "project_id": false,
+   "project_name": false,
+   "requested_by": false,
+   "status": false,
+   "terminal": false,
+   "your_decision": false
+  },
+  "WaysIn": {
+   "github": false,
+   "gitlab": false,
+   "google": false
+  },
+  "Wish": {
+   "client_id": false,
+   "code_challenge": false,
+   "code_challenge_method": false,
+   "redirect_uri": false,
+   "resource": false,
+   "response_type": false,
+   "scope": false,
+   "state": false
+  },
+  "WishRead": {
+   "goes_to": false,
+   "host": true,
+   "name": false,
+   "refused": false,
+   "scopes": false,
+   "teams": false
+  },
+  "WorkingHours": {
+   "database": false,
+   "days": false,
+   "end": false,
+   "on": false,
+   "start": false,
+   "timezone": false
+  },
+  "WorkloadProfileInput": {
+   "availability_target": false,
+   "avg_requests_per_user_per_day": false,
+   "expected_users": false,
+   "monthly_data_growth_gb": false,
+   "peak_to_avg_ratio": false,
+   "region": true
+  }
+ }
+}

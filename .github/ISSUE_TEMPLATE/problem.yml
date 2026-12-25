@@ -1,0 +1,23 @@
+name: Something does not work
+description: The command or the agent does something else than you expected
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+      description: The command as you typed it and what it printed. Never paste a token.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version?
+      description: What `ersava version` or `ersava-agent version` prints.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: On which system?
+      placeholder: Ubuntu 24.04 on ARM

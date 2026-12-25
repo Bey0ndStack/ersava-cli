@@ -1,0 +1,94 @@
+name: Release
+
+# Builds the ersava command for every system and the agent for Linux servers, and publishes them.
+# Called by "Checks" for a version that was never released.
+#
+# GitHub signs which commit and which workflow built the files. An installation of Ersava wants one
+# signature more, by its own key in AWS KMS (ersava-infrastructure, stacks/fargate/bootstrap/keys.tf):
+# its installers and `ersava-agent update` believe nothing else. That step is left out while no
+# installation exists, and the variables PROGRAMS_* with it.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Build and publish ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: programs # only main may use it: customers' servers run what comes out of here
+    permissions:
+      attestations: write
+      contents: write # the release
+      id-token: write # to sign, at GitHub and at AWS
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .go-version
+          cache: false
+
+      - name: Build
+        env:
+          ERSAVA_API_URL: ${{ vars.ERSAVA_API_URL }}
+          PROGRAMS_PUBLIC_KEY: ${{ vars.PROGRAMS_PUBLIC_KEY }}
+        run: scripts/build.sh "$VERSION"
+
+      - name: Sign in to AWS
+        if: vars.PROGRAMS_KEY != ''
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.PROGRAMS_ROLE }}
+          aws-region: ${{ vars.PLATFORM_REGION }}
+
+      - name: Sign the list for the installation, and check it like its installer
+        if: vars.PROGRAMS_KEY != ''
+        env:
+          KEY: ${{ vars.PROGRAMS_KEY }}
+          PUBLIC_KEY: ${{ vars.PROGRAMS_PUBLIC_KEY }}
+        run: scripts/sign.sh "$KEY" "$PUBLIC_KEY"
+
+      - name: Say which commit built them, signed by GitHub
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/checksums.txt
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Ersava CLI $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes" dist/*
+
+  install:
+    name: Install it like anybody (${{ matrix.system }})
+    needs: publish
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 5
+    permissions: {}
+    strategy:
+      matrix:
+        system: [ubuntu-latest, macos-latest]
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: With the command of the README
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/install.sh" | ERSAVA_VERSION="$VERSION" sh
+          "$HOME/.local/bin/ersava" version | tee /dev/stderr | grep -qF "$VERSION"

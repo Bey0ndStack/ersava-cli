@@ -1,0 +1,28 @@
+{
+ "followed_by": {
+  "public_key": "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEXaUB/XR/Xfq1EjQBH44maShUwALYFnv30xeeUJLm08yhLn0m9YzLazS+0cuVy3M4MqBqaeEr1NXF2q2wCNqw7kzDOQmdsnmN6YGXsczaTh0pvWHlxfX5s6tJo2bblyyf",
+  "signature": "MGUCMQD06rqYX/T2ruB/buzpfI4RfckPJepVpAKoibQy4mvZBS4ktO5raIuudSqJujh9J7wCMDzGbSB8HkKT9/93JENURwWbZu9poNChlPA01K/vZvxWqexvIPIwqDBqz5dZ9QBqfg=="
+ },
+ "order": "{\"expires_at\": 4102444800, \"id\": \"order-1\", \"kind\": \"DEPLOY\", \"plan\": \"{\\\"app\\\":\\\"er-0b8f7f0e\\\",\\\"builds\\\":[{\\\"args\\\":{\\\"VITE_API\\\":\\\"/api\\\"},\\\"context\\\":\\\"frontend\\\",\\\"dockerfile\\\":\\\"frontend/Dockerfile\\\",\\\"image\\\":\\\"ersava/er-0b8f7f0e/web:abc-1\\\"},{\\\"args\\\":{},\\\"context\\\":\\\"backend\\\",\\\"dockerfile\\\":\\\"backend/Dockerfile\\\",\\\"image\\\":\\\"ersava/er-0b8f7f0e/api:abc-2\\\"}],\\\"cache\\\":{\\\"image\\\":\\\"public.ecr.aws/valkey/valkey:8-trixie@sha256:77155c89fcd7fd7a2c129f308630ca0807dc152b913897c7b03e5cfc29197dc0\\\"},\\\"commit\\\":\\\"abcdef0123456789abcdef0123456789abcdef01\\\",\\\"database\\\":{\\\"backup_days\\\":7,\\\"engine\\\":\\\"postgres\\\",\\\"image\\\":\\\"public.ecr.aws/docker/library/postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57\\\"},\\\"environment\\\":{\\\"LOG_LEVEL\\\":\\\"info\\\"},\\\"fleet\\\":null,\\\"proxy_image\\\":\\\"public.ecr.aws/docker/library/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0\\\",\\\"release\\\":\\\"9f86d081\\\",\\\"release_commands\\\":[{\\\"command\\\":\\\"python manage.py migrate\\\",\\\"service\\\":\\\"api\\\"}],\\\"secrets\\\":{\\\"API_KEY\\\":\\\"cps1.sYtu4qOzZiIbS61tLFalXjyF7ZWlfZNvWXFr573RNiU1v7I2kbJOfl6a7OanG/zAnQkE/ajxL3dYjSMGvGI8sXLfvBGU2IOyHWWJzCzjAVoN\\\"},\\\"services\\\":[{\\\"command\\\":[],\\\"copies\\\":2,\\\"cpus\\\":0.25,\\\"health_path\\\":\\\"/health\\\",\\\"image\\\":\\\"ersava/er-0b8f7f0e/api:abc-2\\\",\\\"memory_mb\\\":512,\\\"most\\\":0,\\\"name\\\":\\\"api\\\",\\\"port\\\":8080},{\\\"command\\\":[\\\"python\\\",\\\"worker.py\\\"],\\\"copies\\\":1,\\\"cpus\\\":0.25,\\\"health_path\\\":\\\"\\\",\\\"image\\\":\\\"ersava/er-0b8f7f0e/api:abc-2\\\",\\\"memory_mb\\\":512,\\\"most\\\":0,\\\"name\\\":\\\"jobs\\\",\\\"port\\\":0},{\\\"command\\\":[],\\\"copies\\\":1,\\\"cpus\\\":0.25,\\\"health_path\\\":\\\"/\\\",\\\"image\\\":\\\"ersava/er-0b8f7f0e/web:abc-1\\\",\\\"memory_mb\\\":512,\\\"most\\\":0,\\\"name\\\":\\\"web\\\",\\\"port\\\":8080}],\\\"site\\\":{\\\"allowed\\\":[\\\"203.0.113.0/24\\\"],\\\"domain\\\":\\\"shop.example.com\\\",\\\"port\\\":0,\\\"routes\\\":[{\\\"path\\\":\\\"/api\\\",\\\"service\\\":\\\"api\\\",\\\"strip\\\":true},{\\\"path\\\":\\\"/\\\",\\\"service\\\":\\\"web\\\",\\\"strip\\\":false}],\\\"url\\\":\\\"https://shop.example.com\\\"},\\\"source\\\":{\\\"sha256\\\":\\\"abababababababababababababababababababababababababababababababab\\\",\\\"size\\\":1234},\\\"title\\\":\\\"Demo Shop / live\\\",\\\"version\\\":1}\", \"plan_hash\": \"30ce1f0e341be1de3dc33b85878ddbb4bc58a0b463178c5488b40cb3c6c778f9\", \"seal_context\": \"0b8f7f0e-0000-4000-8000-000000000001\", \"server_id\": \"server-1\"}",
+ "order_signatures": {
+  "b605e75b226c1cd0": "MGUCMGSCJwsz7sdRVOXZ0nDbQSkV30LpW5lhDERCiwKqcfdNaJm0EmsZfJX4b2zV9e4oRgIxALPeG7Hwpekz9UwJUmEu6XlNLmEu76OVj6fLtaEI6y5NPjxnT+JV2dSIWKrzUH2ePg==",
+  "ebdb2cbec1c0614e": "MGUCMQCgk5cmeRiQBPqUsU3vfG4i5GJ9xiiTI0WkL8LJVeSPNDZC+2Nsy9pxxCTyPD85Vf8CMHGht/BMt4mcUHYUXOD3BbOr1LELtkF48ItUkYXosjNpp9RbSGB+/uPzC7+SnaVhWQ=="
+ },
+ "question": {
+  "id": "0b8f7f0e-0000-4000-8000-000000000001",
+  "kind": "LOGS",
+  "question": {
+   "app": "er-0b8f7f0e",
+   "limit": 200,
+   "search": "Error",
+   "service": "web",
+   "since": "2026-01-01T00:00:00Z",
+   "until": "2026-01-01T01:00:00Z"
+  }
+ },
+ "request_signature": "um0TSurmrtEnPWpukUYyXqBCQid8c+UNA1SyulaRj6ByPh/ZmErqyCI3aL5wdmh6BUUY4+ZngqDm/YMI0PxQAw==",
+ "sealing_seed": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+ "secret": "s3cret über\nline two",
+ "server_seed": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+ "signed_by": "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE1ky3DS8t9x1VhwLyUDyB2bz/oA+b6H9AtdKHdIe3q6o2ghjJ9JmVOYGJ32QCkm5PjQVsvJzbCVA5If18akCr/DnXAmISLO18+0rO6CgLcz2VjC3yxi/r3CEDfBQQUxE+"
+}
