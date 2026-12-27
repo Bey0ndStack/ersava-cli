@@ -316,6 +316,8 @@
    "cpu_percent": false,
    "errors_percent": false,
    "memory_percent": false,
+   "page_path": false,
+   "page_text": false,
    "resources": false,
    "site": false
   },
