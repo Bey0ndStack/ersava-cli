@@ -34,6 +34,20 @@ func mirrorOf(image string) string {
 	return ""
 }
 
+// keepRoom gives back what builds keep for the next time, as soon as the disk gets narrow. That can
+// be many gigabytes within a day, and a full disk stops every database on this server. All it
+// costs is that the next build takes as long as the first.
+func (h *Host) keepRoom(ctx context.Context) {
+	if h.space == nil {
+		return
+	}
+	if total, free := h.space(); total > 0 && free < max(leastFreeGB, total*leastFree) {
+		_, _ = h.docker(ctx, "builder", "prune", "--force", "--all")
+	}
+}
+
+const leastFreeGB, leastFree = 10.0, 0.25
+
 // ensureImage brings an image here, from the one place or the other, and says under which name it
 // is found. One that is here already is not asked for again.
 func (h *Host) ensureImage(ctx context.Context, image string) (string, error) {

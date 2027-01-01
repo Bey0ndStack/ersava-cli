@@ -143,6 +143,8 @@ type engine struct {
 	dump    []string
 	restore []string
 	suffix  string
+	// one number for each database: how many tables it has
+	count []string
 }
 
 const databaseUser, databaseName = "app", "app"
@@ -156,6 +158,10 @@ var engines = map[string]engine{
 		dump:    []string{"pg_dump", "-U", databaseUser, "-d", databaseName, "--format=custom"},
 		restore: []string{"pg_restore", "-U", databaseUser, "-d", databaseName, "--clean", "--if-exists", "--no-owner", "--exit-on-error", "--single-transaction"},
 		suffix:  ".dump",
+		count: []string{"bash", "-c", `set -eo pipefail
+psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'" | while IFS= read -r name; do
+  psql -U "$POSTGRES_USER" -d "$name" -tAc "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')" </dev/null
+done`},
 	},
 	"mysql": {
 		scheme:  "mysql",
@@ -165,6 +171,7 @@ var engines = map[string]engine{
 		dump:    []string{"sh", "-c", `MYSQL_PWD="$MYSQL_PASSWORD" exec mysqldump --single-transaction --routines --no-tablespaces -h 127.0.0.1 -u "$MYSQL_USER" "$MYSQL_DATABASE"`},
 		restore: []string{"sh", "-c", `MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -h 127.0.0.1 -u "$MYSQL_USER" "$MYSQL_DATABASE"`},
 		suffix:  ".sql",
+		count:   []string{"sh", "-c", `MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -h 127.0.0.1 -u root -N -B -e "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('mysql','sys','information_schema','performance_schema')"`},
 	},
 }
 

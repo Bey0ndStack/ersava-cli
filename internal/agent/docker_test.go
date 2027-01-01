@@ -321,6 +321,8 @@ func TestDataOutlivesReleasesAndComesBack(t *testing.T) {
 		t.Fatal("the backup did not bring it back")
 	}
 
+	s.copiesWork()
+
 	// the design drops the cache: it stops; the database goes on
 	s.plan.Cache = nil
 	s.succeed(s.ship("three", goodImage))
@@ -465,6 +467,42 @@ func (s *scene) idOf(service string) string {
 		s.Fatalf("%s does not run: %v", service, err)
 	}
 	return id
+}
+
+// copiesWork lets a backup leave, come back, and go into a second database, in both forms.
+func (s *scene) copiesWork() {
+	s.Helper()
+	ctx, host, b := context.Background(), s.agent.host, newBucket(s.T)
+	host.web = b.Client()
+	in := strings.NewReader("KEYID\nsecret\n\n")
+	if err := host.Copies(ctx, []string{"to", b.URL, "my-backups"}, in, io.Discard); err != nil {
+		s.Fatal(err)
+	}
+	state, err := host.loadApp(testApp)
+	if err != nil {
+		s.Fatal(err)
+	}
+	for _, state.Many = range []bool{true, false} { // all databases of the server, or the one
+		if err := host.saveApp(testApp, state); err != nil {
+			s.Fatal(err)
+		}
+		host.now = func() time.Time { return time.Now().Add(time.Second) }
+		if _, err := host.backup(ctx, testApp, "manual"); err != nil {
+			s.Fatal(err)
+		}
+		host.now = time.Now
+		if err := host.note(testApp, func(k *Kept) { k.TriedAt, k.CheckedAt = time.Time{}, time.Time{} }); err != nil {
+			s.Fatal(err)
+		}
+		time.Sleep(time.Second) // the next name has to be a later one
+		host.guardOnce(ctx, slog.Default())
+		if k := host.kept()[testApp]; k.Tables != 1 || k.CheckedAt.IsZero() || k.CopyProblem+k.CheckProblem != "" {
+			s.Fatalf("many: %v %+v", state.Many, k)
+		}
+	}
+	if left, _ := host.lines(ctx, "ps", "--all", "--quiet", "--filter", "label="+labelCheck); len(left) != 0 {
+		s.Fatal("the second database is still there")
+	}
 }
 
 func TestAnApplicationOfManyContainers(t *testing.T) {

@@ -106,6 +106,9 @@ func (a *Agent) Watch(ctx context.Context) {
 	(&watcher{host: a.host, tell: a.log.Info}).run(ctx, func(state *State) { a.state.Store(state) })
 }
 
+// Guard looks after copies of backups.
+func (a *Agent) Guard(ctx context.Context) { a.host.Guard(ctx, a.log) }
+
 // reply answers questions next to everything else: somebody waits for them.
 func (a *Agent) reply(ctx context.Context, questions []Question) {
 	for _, q := range questions {

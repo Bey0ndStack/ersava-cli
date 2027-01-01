@@ -145,6 +145,8 @@ func TestWhatIsSent(t *testing.T) {
 			Hostname: "vps-1", OS: "ubuntu", OSVersion: "24.04", OSName: "Ubuntu 24.04 LTS", Arch: "amd64", CPUs: 2,
 			MemoryMB: 3900, DiskTotalGB: 80.5, DiskFreeGB: 61.5, Docker: "29.1.0", Compose: "5.1.0",
 			Can: []string{"fleet"}, Listeners: []Listener{{Port: 22, Process: "sshd"}, {Port: 5432, Process: "postgres"}},
+			Copies:  "s3.eu-central-1.amazonaws.com/my-backups/ersava",
+			Backups: []BackupNews{{App: "er-0b8f7f0e", Days: 7, SavedAt: moment(aMinute(0)), CopiedAt: moment(aMinute(1)), CheckedAt: moment(aMinute(2)), Tables: 5}},
 		},
 		"state":   summarize([]sample{busyMinute(0, 0), busyMinute(1, 1), busyMinute(2, 1)}),
 		"report":  map[string]any{"steps": []StepReport{{Step: "BUILD", Status: "SUCCESS", Message: "Built 1 of 1 images", Log: []string{"#1 DONE"}}}},

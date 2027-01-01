@@ -147,6 +147,19 @@
   ],
   "can": [
    "fleet"
+  ],
+  "copies": "s3.eu-central-1.amazonaws.com/my-backups/ersava",
+  "backups": [
+   {
+    "app": "er-0b8f7f0e",
+    "days": 7,
+    "saved_at": "2026-01-01T00:00:00Z",
+    "copied_at": "2026-01-01T00:01:00Z",
+    "copy_problem": "",
+    "checked_at": "2026-01-01T00:02:00Z",
+    "tables": 5,
+    "check_problem": ""
+   }
   ]
  },
  "outcome": {

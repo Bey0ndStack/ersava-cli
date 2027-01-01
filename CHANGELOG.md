@@ -2,6 +2,11 @@
 
 The newest version stands on top. A version that is not released yet is released by itself, after every check is green ([release.yml](.github/workflows/release.yml)).
 
+## 0.4.0
+
+- `ersava-agent copies` keeps backups in a second place: a bucket of yours that speaks S3. They are encrypted before they leave, and once a week the newest is put back into an empty database to see that it can be used.
+- What builds keep for the next time is given back when the disk gets narrow.
+
 ## 0.3.0
 
 - `ersava-agent` can look at what runs on a server already: containers, services, sites, scheduled jobs and repositories. It is off until somebody turns it on in Ersava, it changes nothing, and of variables it reads only the names.

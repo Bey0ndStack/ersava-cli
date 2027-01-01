@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -34,10 +35,18 @@ type Host struct {
 	now   func() time.Time
 	// a deployment works alone; whoever changes the number of copies has to wait
 	busy sync.Mutex
+	// one at a time writes down what is known about copies of backups
+	keeping sync.Mutex
+	// reaches the store of copies; nil outside of tests
+	web *http.Client
+	// the size of the disk and what is free, in GB
+	space func() (total, free float64)
 }
 
 // NewHost is this machine.
-func NewHost() *Host { return &Host{root: "/", run: start, pause: web.Sleep, now: time.Now} }
+func NewHost() *Host {
+	return &Host{root: "/", run: start, pause: web.Sleep, now: time.Now, space: func() (float64, float64) { return disk("/") }}
+}
 
 func (h *Host) path(parts ...string) string {
 	return filepath.Join(append([]string{h.root, folder}, parts...)...)

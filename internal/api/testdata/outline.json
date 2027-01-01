@@ -591,6 +591,16 @@
   "AwakeRequest": {
    "hours": false
   },
+  "BackupNews": {
+   "app": false,
+   "check_problem": false,
+   "checked_at": true,
+   "copied_at": true,
+   "copy_problem": false,
+   "days": false,
+   "saved_at": true,
+   "tables": false
+  },
   "BillingDetails": {
    "address": true,
    "name": true,
@@ -1147,8 +1157,10 @@
   },
   "Facts": {
    "arch": false,
+   "backups": false,
    "can": false,
    "compose": false,
+   "copies": false,
    "cpus": false,
    "disk_free_gb": false,
    "disk_total_gb": false,

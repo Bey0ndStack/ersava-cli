@@ -1,5 +1,7 @@
 package agent
 
+import "time"
+
 // Facts is what Ersava learns about this server: its system, its size, Docker, and which
 // ports are taken by which program. No file contents, no values, no names of users.
 type Facts struct {
@@ -16,6 +18,21 @@ type Facts struct {
 	Compose     string     `json:"compose"`
 	Listeners   []Listener `json:"listeners"`
 	Can         []string   `json:"can"` // what this agent knows beyond the first plans
+	// where copies of backups go, without any key; empty: nowhere
+	Copies  string       `json:"copies"`
+	Backups []BackupNews `json:"backups"`
+}
+
+// BackupNews is how the backups of one environment are doing.
+type BackupNews struct {
+	App          string     `json:"app"`
+	Days         int        `json:"days"` // 0: no daily backup is wanted
+	SavedAt      *time.Time `json:"saved_at"`
+	CopiedAt     *time.Time `json:"copied_at"`
+	CopyProblem  string     `json:"copy_problem"`
+	CheckedAt    *time.Time `json:"checked_at"` // last put into an empty database, and it worked
+	Tables       int        `json:"tables"`
+	CheckProblem string     `json:"check_problem"`
 }
 
 type Listener struct {

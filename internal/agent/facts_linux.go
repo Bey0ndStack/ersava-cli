@@ -19,6 +19,7 @@ func (h *Host) facts(ctx context.Context) Facts {
 	name, _ := os.Hostname()
 	total, free := disk(h.root)
 	docker, compose := h.dockerVersions(ctx)
+	copies, backups := h.backupNews()
 	return Facts{
 		Hostname:    limit(name, 100),
 		OS:          limit(release["ID"], 100),
@@ -31,7 +32,9 @@ func (h *Host) facts(ctx context.Context) Facts {
 		DiskFreeGB:  free,
 		Docker:      docker,
 		Compose:     compose,
-		Can:         []string{"fleet", "many", "census"},
+		Can:         []string{"fleet", "many", "census", "copies"},
+		Copies:      copies,
+		Backups:     backups,
 		Listeners:   listeners(filepath.Join(h.root, "proc"), h.proxyPorts()),
 	}
 }

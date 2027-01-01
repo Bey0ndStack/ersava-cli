@@ -24,6 +24,7 @@ const help = `ersava-agent connects this server to Ersava. It calls Ersava; noth
   status                    what runs here, and when databases were saved
   backup ENVIRONMENT        save the database now
   restore ENVIRONMENT FILE  put a backup back (what is there now is saved first)
+  copies                    keep backups in a second place, and see whether they can be used
   update                    put the newest agent in place; applications go on running
   uninstall                 take the agent away; applications go on running
   join --api ADDRESS        connect, with the one-time key on standard input
@@ -67,6 +68,7 @@ func run(ctx context.Context, args []string) error {
 		}
 		a := agent.New(host, id, version, slog.New(slog.NewTextHandler(os.Stderr, nil)))
 		go a.Watch(ctx)
+		go a.Guard(ctx)
 		return a.Run(ctx)
 	case command == "status" && len(rest) == 0:
 		return host.Status(ctx, os.Stdout)
@@ -74,6 +76,8 @@ func run(ctx context.Context, args []string) error {
 		return host.Update(ctx, releaseKey, version, os.Stdout)
 	case command == "uninstall" && len(rest) == 0:
 		return host.Uninstall(ctx, os.Stdout)
+	case command == "copies":
+		return host.Copies(ctx, rest, os.Stdin, os.Stdout)
 	case command == "backup" && len(rest) == 1:
 		return host.Backup(ctx, rest[0], os.Stdout)
 	case command == "restore" && len(rest) == 2:

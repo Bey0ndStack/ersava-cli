@@ -353,6 +353,7 @@ func (d *deployment) build(ctx context.Context) (string, []string, error) {
 	if len(missing) == 0 {
 		return "Every image is here already", nil, nil
 	}
+	d.keepRoom(ctx)
 	if d.plan.Source == nil {
 		return "", nil, errors.New("an image is missing and the plan has no source to build it from")
 	}
@@ -871,6 +872,7 @@ func (d *deployment) tidy(ctx context.Context) {
 	d.state.Releases = past[:min(len(past), keepReleases)]
 	_ = d.saveApp(d.plan.App, d.state)
 	_, _ = d.docker(ctx, "builder", "prune", "--force", "--filter", "until=336h")
+	d.keepRoom(ctx)
 }
 
 func (d *deployment) things(ctx context.Context) []Thing {
