@@ -2,6 +2,11 @@
 
 The newest version stands on top. A version that is not released yet is released by itself, after every check is green ([release.yml](.github/workflows/release.yml)).
 
+## 0.5.0
+
+- `ersava-agent copies files on` copies the files of applications too: the objects of their store and the folders on their volumes. Each file leaves once; a list for each day can be put back with `copies files back`.
+- `ersava-agent copies` shows small copies in KB.
+
 ## 0.4.0
 
 - `ersava-agent copies` keeps backups in a second place: a bucket of yours that speaks S3. They are encrypted before they leave, and once a week the newest is put back into an empty database to see that it can be used.

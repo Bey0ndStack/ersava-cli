@@ -33,6 +33,10 @@ type BackupNews struct {
 	CheckedAt    *time.Time `json:"checked_at"` // last put into an empty database, and it worked
 	Tables       int        `json:"tables"`
 	CheckProblem string     `json:"check_problem"`
+	// the files of the application, where somebody wants them copied as well
+	Files        int        `json:"files"`
+	FilesAt      *time.Time `json:"files_at"`
+	FilesProblem string     `json:"files_problem"`
 }
 
 type Listener struct {

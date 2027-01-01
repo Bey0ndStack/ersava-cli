@@ -39,6 +39,8 @@ type Host struct {
 	keeping sync.Mutex
 	// reaches the store of copies; nil outside of tests
 	web *http.Client
+	// where the application's own store for files answers, instead of its container; for tests
+	ownFiles string
 	// the size of the disk and what is free, in GB
 	space func() (total, free float64)
 }

@@ -158,7 +158,10 @@
     "copy_problem": "",
     "checked_at": "2026-01-01T00:02:00Z",
     "tables": 5,
-    "check_problem": ""
+    "check_problem": "",
+    "files": 12,
+    "files_at": "2026-01-01T00:02:00Z",
+    "files_problem": ""
    }
   ]
  },

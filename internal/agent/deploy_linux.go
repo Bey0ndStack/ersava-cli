@@ -55,6 +55,9 @@ type AppState struct {
 	// an application of many containers: a database for each service, and secrets they share
 	Many   bool              `json:"many,omitempty"`
 	Random map[string]string `json:"random,omitempty"`
+	// what it keeps besides databases: a store for files, and folders on volumes
+	Files   bool     `json:"files,omitempty"`
+	Folders []string `json:"folders,omitempty"`
 	// newest first; what older releases left is removed
 	Releases []PastRelease `json:"releases"`
 }
@@ -243,6 +246,7 @@ func (d *deployment) prepare(ctx context.Context) (string, []string, error) {
 		}
 	}
 	d.state.Title, d.state.BackupDays, d.state.Engine = d.plan.Title, 0, ""
+	d.state.Files, d.state.Folders = d.plan.Site.Files != nil, d.plan.foldersToKeep()
 	if d.plan.Database != nil {
 		d.state.Engine, d.state.BackupDays = d.plan.Database.Engine, d.plan.Database.BackupDays
 	}

@@ -312,6 +312,26 @@ var openFiles uint64 = 65536
 
 const manyRelease = "many" // the part of a name where others have their release
 
+// foldersToKeep are the volumes with files of people. The disk of a database that the application
+// brings itself is none of them: copied while it runs, it would not open again.
+func (p *Plan) foldersToKeep() []string {
+	found, stores := map[string]bool{}, map[string]bool{}
+	for _, s := range p.Services {
+		if s.One == nil {
+			continue
+		}
+		for name := range s.One.Folders {
+			if s.One.Role == "store" {
+				stores[name] = true
+			} else {
+				found[name] = true
+			}
+		}
+	}
+	maps.DeleteFunc(found, func(name string, _ bool) bool { return stores[name] })
+	return slices.Sorted(maps.Keys(found))
+}
+
 func folderVolume(app, name string) string { return app + "-folder-" + name }
 
 func literals(words []string) []string {

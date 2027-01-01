@@ -43,6 +43,11 @@ type Kept struct {
 	// what stands in the way, in words; empty when all is well
 	CopyProblem  string `json:"copy_problem,omitempty"`
 	CheckProblem string `json:"check_problem,omitempty"`
+	// when every file had its copy, and how many there were
+	FilesAt      time.Time `json:"files_at"`
+	FilesTriedAt time.Time `json:"files_tried_at"`
+	Files        int       `json:"files,omitempty"`
+	FilesProblem string    `json:"files_problem,omitempty"`
 }
 
 func (h *Host) placeFile() string { return filepath.Join(h.root, "etc/ersava/copies.json") }
@@ -128,7 +133,13 @@ func (h *Host) guardOnce(ctx context.Context, log *slog.Logger) {
 	}
 	for _, app := range h.apps() {
 		state, lost := h.loadApp(app)
-		if lost != nil || state.Engine == "" {
+		if lost != nil {
+			continue
+		}
+		if p != nil && err == nil && p.Files {
+			h.guardFiles(ctx, p, app, state, log)
+		}
+		if state.Engine == "" {
 			continue
 		}
 		if p != nil {
@@ -153,6 +164,33 @@ func (h *Host) guardOnce(ctx context.Context, log *slog.Logger) {
 			}
 		}
 	}
+}
+
+// guardFiles copies what is new among the files of an application, once a day.
+func (h *Host) guardFiles(ctx context.Context, p *Place, app string, state AppState, log *slog.Logger) {
+	wait := backupEvery
+	k := h.kept()[app]
+	if k.FilesProblem != "" {
+		wait = time.Hour
+	}
+	if !state.Files && len(state.Folders) == 0 || h.now().Sub(k.FilesTriedAt) < wait {
+		return
+	}
+	count, err := h.copyFiles(ctx, h.store(p), app, state)
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		log.Error("files were not copied", "app", app, "error", err)
+	}
+	_ = h.note(app, func(k *Kept) {
+		k.FilesTriedAt = h.now().UTC()
+		if err != nil {
+			k.FilesProblem = limit(err.Error(), 300)
+			return
+		}
+		k.FilesAt, k.Files, k.FilesProblem = k.FilesTriedAt, count, ""
+	})
 }
 
 // copyOut sends what has no copy yet, the oldest first. Copies are never deleted from here: who
@@ -188,10 +226,7 @@ func (h *Host) copyOne(ctx context.Context, to *store, file, name string) error 
 	if err != nil {
 		return err
 	}
-	out, in := io.Pipe()
-	defer out.Close() // whoever encrypts ends, also when the store hung up
-	go func() { in.CloseWithError(encrypt(in, from, to.Recovery)) }()
-	return to.put(ctx, name, encryptedSize(info.Size()), out)
+	return h.send(ctx, to, name, info.Size(), from)
 }
 
 // bring fetches a copy and opens it. Half a file never gets the name of a whole one.
@@ -367,14 +402,16 @@ func countTables(kind engine, ask func(io.Writer, []string) error) (int, error) 
 // backupNews is what Ersava shows about backups. Words of the store are in it, keys are not.
 func (h *Host) backupNews() (string, []BackupNews) {
 	where := ""
-	if p, err := h.place(); p != nil && err == nil {
+	p, err := h.place()
+	if p != nil && err == nil {
 		where = limit(p.where(), 300)
 	}
 	kept := h.kept()
 	news := []BackupNews{}
 	for _, app := range h.apps() {
 		state, err := h.loadApp(app)
-		if err != nil || state.Engine == "" {
+		files := where != "" && p.Files && (state.Files || len(state.Folders) > 0)
+		if err != nil || state.Engine == "" && !files {
 			continue
 		}
 		k := kept[app]
@@ -382,6 +419,9 @@ func (h *Host) backupNews() (string, []BackupNews) {
 			SavedAt: moment(state.LastBackup), CheckedAt: moment(k.CheckedAt)}
 		if where != "" {
 			one.CopiedAt, one.CopyProblem = moment(k.CopiedAt), k.CopyProblem
+		}
+		if files {
+			one.FilesAt, one.Files, one.FilesProblem = moment(k.FilesAt), k.Files, k.FilesProblem
 		}
 		news = append(news, one)
 	}
@@ -406,10 +446,13 @@ const copiesHelp = `ersava-agent copies keeps your backups in a second place: a 
       --region NAME              default: read from an address of AWS, else "auto"
   copies check ENVIRONMENT       put the newest backup into an empty database now, and throw that away
   copies fetch NAME              bring one back to this server, ready for ` + "`restore`" + `
+  copies files on                the files of applications as well, each only once; "off" ends it
+  copies files back ENVIRONMENT LIST   put the files of one day back
   copies off                     no more copies; those that are there stay
 
 The key of the bucket needs to write, read and list, and nothing else. Nothing is deleted from here:
-say in the bucket how long copies stay. They are encrypted before they leave this server.
+say in the bucket how long copies of databases stay (names that begin with er-). Files have no such
+rule, because one that never changes is copied once. All is encrypted before it leaves this server.
 `
 
 // Copies is the command for a person on this server.
@@ -440,6 +483,8 @@ func (h *Host) Copies(ctx context.Context, args []string, in io.Reader, say io.W
 			fmt.Fprintf(say, "%s\nPut it back with: ersava-agent restore ENVIRONMENT %s\n", file, file)
 		}
 		return err
+	case word == "files" && len(rest) > 0:
+		return h.copiesOfFiles(ctx, rest, say)
 	case word == "off" && len(rest) == 0:
 		if err := os.Remove(h.placeFile()); err != nil && !isMissing(err) {
 			return err
@@ -449,6 +494,29 @@ func (h *Host) Copies(ctx context.Context, args []string, in io.Reader, say io.W
 	}
 	fmt.Fprint(say, copiesHelp)
 	return errors.New("that is not a command")
+}
+
+func (h *Host) copiesOfFiles(ctx context.Context, args []string, say io.Writer) error {
+	p, err := h.place()
+	if err != nil || p == nil {
+		return errors.Join(errors.New("no place for copies is named here; begin with `ersava-agent copies to`"), err)
+	}
+	switch word := args[0]; {
+	case (word == "on" || word == "off") && len(args) == 1:
+		p.Files = word == "on"
+		if err := writeJSON(h.placeFile(), p); err != nil {
+			return err
+		}
+		if !p.Files {
+			fmt.Fprintln(say, "Files are not copied any more. Those that are there stay.")
+			return nil
+		}
+		fmt.Fprintln(say, "Files are copied within minutes, and then once a day what is new.")
+		return nil
+	case word == "back" && len(args) == 3 && appName.MatchString(args[1]) && strings.HasPrefix(args[2], listsShelf) && !strings.Contains(args[2], ".."):
+		return h.restoreFiles(ctx, h.store(p), args[1], args[2], say)
+	}
+	return errors.New("say `copies files on`, `copies files off`, or `copies files back ENVIRONMENT LIST` with a list as `ersava-agent copies` shows it")
 }
 
 func (h *Host) showCopies(ctx context.Context, say io.Writer) error {
@@ -461,18 +529,20 @@ func (h *Host) showCopies(ctx context.Context, say io.Writer) error {
 		return nil
 	}
 	fmt.Fprintf(say, "Copies go to %s\n", p.where())
-	found, err := h.store(p).list(ctx, "")
-	if err != nil {
-		return err
-	}
-	for _, one := range found {
-		if strings.HasSuffix(one.Key, copyEnding) {
-			fmt.Fprintf(say, "%s  %.1f MB\n", one.Key, float64(one.Size)/(1<<20))
+	for _, folder := range []string{"er-", listsShelf} {
+		found, err := h.store(p).list(ctx, folder)
+		if err != nil {
+			return err
+		}
+		for _, one := range found {
+			fmt.Fprintf(say, "%s  %s\n", one.Key, sizeInWords(one.Size))
 		}
 	}
 	for app, k := range h.kept() {
-		if k.CopyProblem != "" {
-			fmt.Fprintf(say, "%s has a problem: %s\n", app, k.CopyProblem)
+		for _, problem := range []string{k.CopyProblem, k.FilesProblem} {
+			if problem != "" {
+				fmt.Fprintf(say, "%s has a problem: %s\n", app, problem)
+			}
 		}
 	}
 	return nil
@@ -542,6 +612,7 @@ func (h *Host) copiesTo(ctx context.Context, args []string, in io.Reader, say io
 	all := h.kept()
 	for app, k := range all {
 		k.Last, k.CopiedAt, k.CopyProblem = "", time.Time{}, ""
+		k.Files, k.FilesAt, k.FilesTriedAt, k.FilesProblem = 0, time.Time{}, time.Time{}, ""
 		all[app] = k
 	}
 	if err := writeJSON(h.keptFile(), all); err != nil {
@@ -559,6 +630,13 @@ read the copies, not even Ersava, which does not have it.
 `, showRecovery(p.Recovery))
 	}
 	return nil
+}
+
+func sizeInWords(bytes int64) string {
+	if bytes < 1<<20 {
+		return fmt.Sprintf("%d KB", (bytes+1023)>>10)
+	}
+	return fmt.Sprintf("%.1f MB", float64(bytes)/(1<<20))
 }
 
 // tryPlace does once what copies need.

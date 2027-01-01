@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -38,6 +39,8 @@ type Place struct {
 	Secret   string `json:"secret"`
 	// copies are encrypted with it before they leave; without it nobody can read them
 	Recovery []byte `json:"recovery"`
+	// the files of applications as well, and not only their databases
+	Files bool `json:"files,omitempty"`
 }
 
 var (
@@ -216,10 +219,22 @@ func eachPiece(in io.Reader, size int, do func(n uint64, piece []byte, last bool
 // mostInOne is what one request may carry. Bigger databases say so and are not copied.
 const mostInOne = 5 << 30
 
+// mostInLists is how many files are looked after for one application.
+const mostInLists = 2_000_000
+
 type store struct {
 	*Place
-	http *http.Client
-	now  func() time.Time
+	http    *http.Client
+	now     func() time.Time
+	headers http.Header // of what is written next
+}
+
+// within is a name below the folder of this place.
+func (p *Place) within(name string) string {
+	if p.Folder == "" {
+		return name
+	}
+	return p.Folder + "/" + name
 }
 
 func newStore(p *Place, now func() time.Time) *store {
@@ -251,6 +266,7 @@ type Copy struct {
 	Key  string    `xml:"Key"`
 	Size int64     `xml:"Size"`
 	At   time.Time `xml:"LastModified"`
+	Mark string    `xml:"ETag"` // another one as soon as the content is
 }
 
 // list returns what stands below a folder, in the order of names: the newest backup of an
@@ -258,7 +274,7 @@ type Copy struct {
 func (s *store) list(ctx context.Context, folder string) ([]Copy, error) {
 	var all []Copy
 	for after := ""; ; {
-		query := url.Values{"list-type": {"2"}, "prefix": {s.Folder + "/" + folder}}
+		query := url.Values{"list-type": {"2"}, "prefix": {s.within(folder)}}
 		if after != "" {
 			query.Set("start-after", after)
 		}
@@ -277,11 +293,14 @@ func (s *store) list(ctx context.Context, folder string) ([]Copy, error) {
 		}
 		for _, one := range page.Contents {
 			after = one.Key
-			one.Key = strings.TrimPrefix(one.Key, s.Folder+"/")
+			one.Key = strings.TrimPrefix(one.Key, s.within(""))
 			all = append(all, one)
 		}
-		if !page.IsTruncated || len(page.Contents) == 0 || len(all) > 100_000 {
+		if !page.IsTruncated || len(page.Contents) == 0 {
 			return all, nil
+		}
+		if len(all) > mostInLists {
+			return nil, fmt.Errorf("there are more than %d files", mostInLists)
 		}
 	}
 }
@@ -295,7 +314,7 @@ func (s *store) ask(ctx context.Context, method, name string, query url.Values, 
 	}
 	path := "/" + s.Bucket
 	if name != "" {
-		path += "/" + s.Folder + "/" + name
+		path += "/" + s.within(name)
 	}
 	address.Path, address.RawPath = path, escaped(path)
 	address.RawQuery = strings.ReplaceAll(query.Encode(), "+", "%20")
@@ -306,16 +325,29 @@ func (s *store) ask(ctx context.Context, method, name string, query url.Values, 
 	if content != nil {
 		req.ContentLength = size
 	}
-	const unsigned, signed = "UNSIGNED-PAYLOAD", "host;x-amz-content-sha256;x-amz-date"
+	const unsigned = "UNSIGNED-PAYLOAD"
+	if method == http.MethodPut {
+		maps.Copy(req.Header, s.headers)
+	}
 	at := s.now().UTC()
 	day, moment := at.Format("20060102"), at.Format("20060102T150405Z")
 	req.Header.Set("X-Amz-Date", moment)
 	req.Header.Set("X-Amz-Content-Sha256", unsigned)
 	scope := day + "/" + s.Region + "/s3/aws4_request"
-	canonical := strings.Join([]string{
-		method, address.RawPath, address.RawQuery,
-		"host:" + address.Host, "x-amz-content-sha256:" + unsigned, "x-amz-date:" + moment, "", signed, unsigned,
-	}, "\n")
+	// every header of AWS is signed, and the name of the host
+	values := map[string]string{"host": address.Host}
+	for name := range req.Header {
+		if lower := strings.ToLower(name); strings.HasPrefix(lower, "x-amz-") {
+			values[lower] = strings.Join(strings.Fields(req.Header.Get(name)), " ")
+		}
+	}
+	names := slices.Sorted(maps.Keys(values))
+	signed := strings.Join(names, ";")
+	lines := []string{method, address.EscapedPath(), address.RawQuery}
+	for _, name := range names {
+		lines = append(lines, name+":"+values[name])
+	}
+	canonical := strings.Join(append(lines, "", signed, unsigned), "\n")
 	sum := sha256.Sum256([]byte(canonical))
 	text := strings.Join([]string{"AWS4-HMAC-SHA256", moment, scope, hex.EncodeToString(sum[:])}, "\n")
 	key := []byte("AWS4" + s.Secret)

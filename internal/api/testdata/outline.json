@@ -598,6 +598,9 @@
    "copied_at": true,
    "copy_problem": false,
    "days": false,
+   "files": false,
+   "files_at": true,
+   "files_problem": false,
    "saved_at": true,
    "tables": false
   },
