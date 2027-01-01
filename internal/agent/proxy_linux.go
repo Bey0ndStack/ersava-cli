@@ -29,6 +29,9 @@ type siteEntry struct {
 	// more copies on other servers: where the bridge leads to them, by service
 	Others map[string][]string `json:"others,omitempty"`
 	Health map[string]question `json:"health,omitempty"`
+	// of an application of many containers: one that changes is away for a moment, and the proxy
+	// waits for it
+	Many bool `json:"many,omitempty"`
 }
 
 func entryOf(p *Plan) siteEntry {
@@ -83,32 +86,54 @@ func (s *sites) caddyfile() string {
 		if address == "" {
 			address = fmt.Sprintf("http://:%d", entry.Site.Port)
 		}
-		fmt.Fprintf(&b, "\n# %s\n%s {\n\tencode zstd gzip\n\theader -Server\n", app, address)
-		// status and duration of each request, to count them; nothing about who sent it or for what
-		fmt.Fprintf(&b, "\tlog {\n\t\toutput file /var/log/caddy/%s.log {\n\t\t\troll_size 10MiB\n\t\t\troll_keep 1\n\t\t}\n", app)
-		b.WriteString("\t\tformat filter {\n\t\t\twrap json\n\t\t\tfields {\n\t\t\t\trequest delete\n\t\t\t\tresp_headers delete\n\t\t\t}\n\t\t}\n\t}\n")
-		// route: in this order, so the list of addresses comes before everything else
-		b.WriteString("\troute {\n")
-		if len(entry.Site.Allowed) > 0 {
-			fmt.Fprintf(&b, "\t\t@others not remote_ip %s\n", strings.Join(entry.Site.Allowed, " "))
-			b.WriteString("\t\trespond @others \"Not allowed from this address\" 403\n")
+		entry.block(&b, app, address, entry.Site.Routes)
+		for _, other := range entry.Site.Others {
+			entry.block(&b, app, other.Name, []Route{{Path: "/", Service: other.Service}})
 		}
-		for i, route := range entry.Site.Routes {
-			target := fmt.Sprintf("%s:%d", upstream(app, entry.Release, route.Service), entry.Ports[route.Service])
-			path := strings.TrimSuffix(route.Path, "/")
-			switch {
-			case path == "":
-				b.WriteString("\t\thandle {\n")
-			case route.Strip:
-				fmt.Fprintf(&b, "\t\tredir %s %s/\n\t\thandle_path %s/* {\n", path, path, path)
-			default:
-				fmt.Fprintf(&b, "\t\t@path%d path %s %s/*\n\t\thandle @path%d {\n", i, path, path, i)
+		if files := entry.Site.Files; files != nil {
+			names := []string{files.Address}
+			for _, bucket := range files.Buckets {
+				names = append(names, bucket.Name+"."+files.Address)
 			}
-			b.WriteString(entry.lead(route.Service, target))
+			fmt.Fprintf(&b, "\n%s {\n\theader -Server\n\treverse_proxy %s:%d\n}\n", strings.Join(names, ", "), filesUpstream(app), filesPort)
 		}
-		b.WriteString("\t}\n}\n")
 	}
 	return b.String()
+}
+
+// block is everything the proxy does for one address.
+func (e *siteEntry) block(b *strings.Builder, app, address string, routes []Route) {
+	fmt.Fprintf(b, "\n# %s\n%s {\n\tencode zstd gzip\n\theader -Server\n", app, address)
+	// status and duration of each request, to count them; nothing about who sent it or for what
+	fmt.Fprintf(b, "\tlog {\n\t\toutput file /var/log/caddy/%s.log {\n\t\t\troll_size 10MiB\n\t\t\troll_keep 1\n\t\t}\n", app)
+	b.WriteString("\t\tformat filter {\n\t\t\twrap json\n\t\t\tfields {\n\t\t\t\trequest delete\n\t\t\t\tresp_headers delete\n\t\t\t}\n\t\t}\n\t}\n")
+	// route: in this order, so the list of addresses comes before everything else
+	b.WriteString("\troute {\n")
+	if len(e.Site.Allowed) > 0 {
+		fmt.Fprintf(b, "\t\t@others not remote_ip %s\n", strings.Join(e.Site.Allowed, " "))
+		b.WriteString("\t\trespond @others \"Not allowed from this address\" 403\n")
+	}
+	if files := e.Site.Files; files != nil && address == e.Site.Domain {
+		for _, bucket := range files.Buckets {
+			if bucket.Public {
+				fmt.Fprintf(b, "\t\t@files_%[1]s {\n\t\t\tmethod GET HEAD\n\t\t\tpath /_files/%[1]s/*\n\t\t}\n\t\thandle @files_%[1]s {\n\t\t\turi strip_prefix /_files\n\t\t\treverse_proxy %[2]s:%[3]d {\n\t\t\t\theader_up Host %[4]s\n\t\t\t\theader_up -Authorization\n\t\t\t}\n\t\t}\n", bucket.Name, filesUpstream(app), filesPort, files.Address)
+			}
+		}
+	}
+	for i, route := range routes {
+		target := fmt.Sprintf("%s:%d", upstream(app, e.Release, route.Service), e.Ports[route.Service])
+		path := strings.TrimSuffix(route.Path, "/")
+		switch {
+		case path == "":
+			b.WriteString("\t\thandle {\n")
+		case route.Strip:
+			fmt.Fprintf(b, "\t\tredir %s %s/\n\t\thandle_path %s/* {\n", path, path, path)
+		default:
+			fmt.Fprintf(b, "\t\t@path%d path %s %s/*\n\t\thandle @path%d {\n", i, path, path, i)
+		}
+		b.WriteString(e.lead(route.Service, target))
+	}
+	b.WriteString("\t}\n}\n")
 }
 
 // question is how the proxy finds out whether a copy is well.
@@ -121,6 +146,9 @@ type question struct {
 // least to do; the proxy asks each of them how it is and leaves out who does not answer.
 func (e *siteEntry) lead(service, here string) string {
 	others := e.Others[service]
+	if e.Many {
+		return fmt.Sprintf("\t\t\treverse_proxy %s {\n\t\t\t\tlb_try_duration 30s\n\t\t\t\tlb_try_interval 500ms\n\t\t\t}\n\t\t}\n", here)
+	}
 	if len(others) == 0 {
 		return fmt.Sprintf("\t\t\treverse_proxy %s\n\t\t}\n", here)
 	}
@@ -143,19 +171,26 @@ func (h *Host) proxyFile(s *sites) ([]byte, error) {
 	for _, port := range s.ports() {
 		published = append(published, fmt.Sprintf("%d:%d", port, port))
 	}
+	within, networks := []string{"proxy"}, object{"proxy": object{"external": true, "name": proxyNetwork}}
+	for _, app := range slices.Sorted(maps.Keys(s.Apps)) {
+		if s.Apps[app].Site.Files != nil {
+			name := filesNetwork(app)
+			within, networks[name] = append(within, name), object{"external": true, "name": name}
+		}
+	}
 	service := harden(object{
 		"image":          s.Image,
 		"container_name": proxyName,
 		"command":        []string{"caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"},
 		"ports":          published,
-		"networks":       []string{"proxy"},
+		"networks":       within,
 		"volumes":        []string{h.path("proxy", "conf") + ":/etc/caddy:ro,z", h.path("proxy", "access") + ":/var/log/caddy:z", "data:/data", "config:/config"},
 	}, map[string]string{labelService: "proxy"})
 	return json.MarshalIndent(object{
 		"name":     proxyName,
 		"services": object{"proxy": service},
 		"volumes":  object{"data": object{"name": proxyName + "-data"}, "config": object{"name": proxyName + "-config"}},
-		"networks": object{"proxy": object{"external": true, "name": proxyNetwork}},
+		"networks": networks,
 	}, "", "  ")
 }
 

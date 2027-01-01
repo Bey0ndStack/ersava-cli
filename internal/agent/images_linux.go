@@ -68,6 +68,9 @@ func (d *deployment) ensureShared(ctx context.Context) error {
 			wanted = append(wanted, &d.plan.Cache.Image)
 		}
 	}
+	if d.plan.Many != nil && d.plan.Many.FilesImage != "" {
+		wanted = append(wanted, &d.plan.Many.FilesImage)
+	}
 	for _, image := range wanted {
 		found, err := d.ensureImage(ctx, *image)
 		if err != nil {
@@ -87,6 +90,9 @@ func (d *deployment) buildOne(ctx context.Context, folder string, b Build, said 
 	args := []string{"build", "--file", dockerfile, "--tag", b.Image, "--label", labelApp + "=" + d.plan.App}
 	for _, name := range slices.Sorted(maps.Keys(b.Args)) {
 		args = append(args, "--build-arg", name+"="+b.Args[name])
+	}
+	if b.Target != "" {
+		args = append(args, "--target", b.Target)
 	}
 	source := filepath.Join(folder, filepath.FromSlash(b.Context))
 	err := d.run(ctx, nil, said, "docker", append(slices.Clone(args), source)...)

@@ -29,6 +29,7 @@ type Plan struct {
 	Database        *Database         `json:"database"`
 	Cache           *Cache            `json:"cache"`
 	Fleet           *Fleet            `json:"fleet"` // nil: one server
+	Many            *Many             `json:"many"`  // nil: not an application of many containers
 }
 
 // Site is how the environment is reached from outside: by its domain, or by a port of the server.
@@ -38,6 +39,9 @@ type Site struct {
 	Port    int      `json:"port"`
 	Allowed []string `json:"allowed"` // empty: everybody
 	Routes  []Route  `json:"routes"`  // the longest path first
+	// containers of an application of many that have a name of their own below the domain
+	Others []Address `json:"others,omitempty"`
+	Files  *Files    `json:"files,omitempty"`
 }
 
 type Route struct {
@@ -56,6 +60,7 @@ type Build struct {
 	Context    string            `json:"context"`
 	Dockerfile string            `json:"dockerfile"`
 	Args       map[string]string `json:"args"`
+	Target     string            `json:"target,omitempty"` // a stage of the Dockerfile
 }
 
 type Service struct {
@@ -68,6 +73,8 @@ type Service struct {
 	MemoryMB   int      `json:"memory_mb"`
 	Copies     int      `json:"copies"` // on this server; what answers visitors runs on each
 	Most       int      `json:"most"`   // as many as the agent may start when they are busy; 0: never more
+	// only in an application of many containers
+	One *OneOfMany `json:"one,omitempty"`
 }
 
 type ReleaseCommand struct {
@@ -105,14 +112,18 @@ const (
 // Validate refuses everything this agent does not expect. Ersava checks its plans too; this
 // is the last look before something changes here.
 func (p *Plan) Validate() error {
-	if p.Version != 1 && (p.Version != 2 || p.Fleet == nil) {
+	if p.Version != 1 && (p.Version != 2 || p.Fleet == nil) && (p.Version != 3 || p.Many == nil) {
 		return errors.New("this agent is too old for the plan; update it")
 	}
 	if !appName.MatchString(p.App) || !releaseName.MatchString(p.Release) {
 		return errors.New("the plan has no valid name")
 	}
-	if len(p.Services) == 0 || len(p.Services) > mostServices {
-		return fmt.Errorf("a plan has between 1 and %d services", mostServices)
+	most := mostServices
+	if p.Many != nil {
+		most = mostOfMany
+	}
+	if len(p.Services) == 0 || len(p.Services) > most {
+		return fmt.Errorf("a plan has between 1 and %d services", most)
 	}
 	if !pinnedImage.MatchString(p.ProxyImage) {
 		return errors.New("the proxy's image is not pinned to a digest")
@@ -122,6 +133,9 @@ func (p *Plan) Validate() error {
 		return err
 	}
 	if err := p.Site.check(services); err != nil {
+		return err
+	}
+	if err := p.checkMany(services); err != nil {
 		return err
 	}
 	if p.Fleet != nil {
@@ -157,7 +171,7 @@ func (p *Plan) checkServices() (map[string]Service, error) {
 			return nil, fmt.Errorf("%s runs an image that is not of this environment", s.Name)
 		case s.MemoryMB < 64 || s.CPUs <= 0 || s.Copies < 1 || s.Copies > mostCopies || s.Most > mostCopies || (s.Most != 0 && s.Most < s.Copies):
 			return nil, fmt.Errorf("%s has no valid size", s.Name)
-		case s.Port < 0 || s.Port > 65535 || (s.Port > 0 && !strings.HasPrefix(s.HealthPath, "/")):
+		case s.Port < 0 || s.Port > 65535 || (s.Port > 0 && s.One == nil && !strings.HasPrefix(s.HealthPath, "/")):
 			return nil, fmt.Errorf("%s has no valid port", s.Name)
 		}
 		services[s.Name] = s
@@ -196,6 +210,9 @@ func (p *Plan) checkImages() error {
 		}
 		if !inside(b.Context) || !inside(b.Dockerfile) {
 			return errors.New("a build uses files outside the repository")
+		}
+		if b.Target != "" && !stageName.MatchString(b.Target) {
+			return fmt.Errorf("%q cannot be a stage of a build", b.Target)
 		}
 		for name := range b.Args {
 			if !variableName.MatchString(name) {

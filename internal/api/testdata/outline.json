@@ -9,6 +9,7 @@
   "DELETE /environments/{environment_id}/domain",
   "DELETE /environments/{environment_id}/pipelines/{trust_id}",
   "DELETE /servers/{server_id}",
+  "DELETE /teams/{team_id}/ai/keys/{provider}",
   "DELETE /teams/{team_id}/apps/{app_id}",
   "DELETE /teams/{team_id}/exceptions/{exception_id}",
   "DELETE /teams/{team_id}/gitlab/{connection_id}",
@@ -89,6 +90,7 @@
   "GET /status",
   "GET /teams",
   "GET /teams/{team_id}",
+  "GET /teams/{team_id}/ai",
   "GET /teams/{team_id}/apps",
   "GET /teams/{team_id}/audit",
   "GET /teams/{team_id}/audit/actions",
@@ -141,6 +143,7 @@
   "POST /deployments/{deployment_id}/approve",
   "POST /deployments/{deployment_id}/cancel",
   "POST /deployments/{deployment_id}/promote",
+  "POST /deployments/{deployment_id}/repair",
   "POST /environments/{environment_id}/advice",
   "POST /environments/{environment_id}/advice/use",
   "POST /environments/{environment_id}/attach",
@@ -196,6 +199,8 @@
   "PUT /environments/{environment_id}/previews",
   "PUT /environments/{environment_id}/variables",
   "PUT /repositories/{repo_id}/deployment-branch",
+  "PUT /teams/{team_id}/ai/keys/{provider}",
+  "PUT /teams/{team_id}/ai/order",
   "PUT /teams/{team_id}/billing/details",
   "PUT /teams/{team_id}/billing/limits",
   "PUT /teams/{team_id}/plan",
@@ -302,6 +307,38 @@
    "status": false,
    "step_order": false,
    "task_type": false
+  },
+  "AiKeyRead": {
+   "checked_at": true,
+   "created_at": false,
+   "hint": false,
+   "model": true,
+   "position": false,
+   "provider": false
+  },
+  "AiKeySaved": {
+   "checked_at": true,
+   "created_at": false,
+   "hint": false,
+   "model": true,
+   "models": false,
+   "position": false,
+   "provider": false
+  },
+  "AiKeyWrite": {
+   "key": true,
+   "model": true
+  },
+  "AiKeysRead": {
+   "can_keep": false,
+   "keys": false,
+   "offered": false,
+   "ours": false,
+   "runs_included": false,
+   "runs_used": false
+  },
+  "AiOrder": {
+   "order": false
   },
   "AlertRead": {
    "closed_at": true,
@@ -823,6 +860,7 @@
    "architecture_version": false,
    "architecture_version_id": false,
    "aws_account_id": true,
+   "can_repair": false,
    "cancel_requested": false,
    "commit_id": false,
    "commit_sha": false,
@@ -1052,10 +1090,12 @@
    "cache": false,
    "database": true,
    "lines": false,
+   "machine": true,
    "memory_mb": true,
    "monthly_usd": false,
    "pricing_as_of": true,
    "region": true,
+   "room_mb": true,
    "services": false,
    "shares_with": true,
    "site": false
@@ -1334,6 +1374,11 @@
    "service": true,
    "since": true,
    "until": true
+  },
+  "MachineRead": {
+   "cpus": false,
+   "ec2": false,
+   "memory_mb": false
   },
   "Me": {
    "avatar_url": true,

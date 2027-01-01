@@ -2,6 +2,12 @@
 
 The newest version stands on top. A version that is not released yet is released by itself, after every check is green ([release.yml](.github/workflows/release.yml)).
 
+## 0.2.0
+
+- `ersava-agent` runs applications of many containers on one server: their services, workers, queues and jobs, in the order they need, with a database for each service. A release changes only the containers that are different.
+- A store for files that speaks S3, for applications that keep files there, and further names below the domain.
+- The daily backup of such an application holds all of its databases.
+
 ## 0.1.0
 
 The first version that everybody can read and install.

@@ -434,3 +434,94 @@ func TestSomebodyLooksAtAnApplication(t *testing.T) {
 		t.Errorf("the proxy wrote down who asked for what: %s %v", raw, err)
 	}
 }
+
+// many makes the plan into an application of a page, an API that only the page reaches, and a store.
+func (s *scene) many() {
+	s.plan.Version, s.plan.Many, s.plan.Fleet = 3, &Many{Random: []string{"QUEUE"}}, nil
+	s.plan.Environment = nil
+	one := func(role string, level int, name string) *OneOfMany {
+		return &OneOfMany{Role: role, Level: level, Names: []string{name}, Values: map[string]string{"PORT": "8080", "VERSION": s.plan.Title}}
+	}
+	web, api, store := one("service", 2, "web"), one("service", 1, "orders_api"), one("store", 0, "queue")
+	web.Visitors, web.After, api.After = true, []string{"api"}, []string{"store"}
+	// the application asks the host of this address: by the name its authors gave it
+	web.Values["DATABASE_URL"] = "http://orders_api:8080"
+	web.Values["SHARED"], api.Values["SHARED"] = "{{RANDOM_QUEUE}}", "{{RANDOM_QUEUE}}"
+	store.Folders = map[string]string{"queue-data": "/data"}
+	s.plan.Services = nil
+	for name, o := range map[string]*OneOfMany{"web": web, "api": api, "store": store} {
+		service := Service{Name: name, Port: 8080, CPUs: 0.25, MemoryMB: 64, Copies: 1, One: o}
+		if o.Visitors {
+			service.HealthPath = "/health"
+		}
+		s.plan.Services = append(s.plan.Services, service)
+	}
+}
+
+func (s *scene) idOf(service string) string {
+	s.Helper()
+	id, err := s.agent.host.docker(context.Background(), "ps", "--quiet", "--filter", "label="+labelApp+"="+testApp, "--filter", "label="+labelService+"="+service)
+	if err != nil || id == "" {
+		s.Fatalf("%s does not run: %v", service, err)
+	}
+	return id
+}
+
+func TestAnApplicationOfManyContainers(t *testing.T) {
+	s := newScene(t)
+	s.plan.Database, s.plan.Cache = nil, nil
+	s.many()
+	s.succeed(s.ship("one", goodImage))
+	s.expect("/health", "ok")
+	s.expect("/database", "reachable") // the page finds the API by its name
+	if _, secret := s.get("/env/SHARED"); len(secret) != 48 {
+		t.Errorf("the shared secret is %q", secret)
+	}
+	store, web := s.idOf("store"), s.idOf("web")
+
+	// a release that changes the page leaves the store alone
+	change := func(value string) {
+		for i := range s.plan.Services {
+			if s.plan.Services[i].Name == "web" {
+				s.plan.Services[i].One.Values["GREETING"] = value
+			}
+		}
+	}
+	change("hello")
+	s.succeed(s.ship("one", goodImage))
+	s.expect("/env/GREETING", "hello")
+	if s.idOf("store") != store || s.idOf("web") == web {
+		t.Error("the wrong containers were made again")
+	}
+
+	// one that does not start: the page of before comes back, with what it was told
+	change("broken")
+	for i := range s.plan.Services {
+		if s.plan.Services[i].Name == "web" {
+			s.plan.Services[i].One.Values["CRASH"] = "1"
+		}
+	}
+	outcome, steps := s.ship("one", goodImage)
+	if outcome.OK || outcome.Code != "RELEASE_NOT_HEALTHY" {
+		t.Fatalf("%+v", outcome)
+	}
+	if last := steps[len(steps)-1]; !strings.Contains(strings.Join(last.Log, "\n"), "it crashed on purpose") {
+		t.Errorf("the log of the container is missing: %+v", last)
+	}
+	for range 20 {
+		if status, _ := s.get("/health"); status == http.StatusOK {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	s.expect("/env/GREETING", "hello")
+	if s.idOf("store") != store {
+		t.Error("the store was started again")
+	}
+
+	// nothing of it stays, not even its folders
+	gone := s.agent.host.destroy(context.Background(), testApp, false, func(StepReport) {})
+	if !gone.OK {
+		t.Errorf("%+v", gone)
+	}
+}

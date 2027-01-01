@@ -261,7 +261,7 @@ func (d *deployment) tryTheWay(ctx context.Context) error {
 		}
 		address := fmt.Sprintf("http://%s%s", hostPort(between, e.Port+bridge.NextDoor), d.plan.Services[at].HealthPath)
 		for {
-			err := answers(ctx, visitor, address, d.host())
+			_, err := asks(ctx, visitor, address, d.host())
 			if err == nil {
 				break
 			}

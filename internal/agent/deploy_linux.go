@@ -52,6 +52,9 @@ type AppState struct {
 	Secret     Credentials `json:"secret"`
 	// how many copies of each service the agent may run by itself
 	Scale map[string]Scale `json:"scale,omitempty"`
+	// an application of many containers: a database for each service, and secrets they share
+	Many   bool              `json:"many,omitempty"`
+	Random map[string]string `json:"random,omitempty"`
 	// newest first; what older releases left is removed
 	Releases []PastRelease `json:"releases"`
 }
@@ -130,6 +133,9 @@ func (d *deployment) bringUp(ctx context.Context) ([]Thing, error) {
 	if d.state, err = d.loadApp(d.plan.App); err != nil {
 		return nil, err
 	}
+	if d.plan.Many != nil {
+		return d.bringUpMany(ctx)
+	}
 	d.learnCopies(ctx)
 	if !d.plan.isMain(d.id.ServerID) {
 		return d.join(ctx)
@@ -151,6 +157,9 @@ func (d *deployment) bringUp(ctx context.Context) ([]Thing, error) {
 		if err := d.step(part.name, part.code, func() (string, []string, error) { return part.do(ctx) }); err != nil {
 			return nil, d.takeBack(ctx, file, err)
 		}
+	}
+	if err := d.manyAway(ctx); err != nil { // what an earlier design of another shape left
+		return nil, err
 	}
 	if err := d.settle(ctx); err != nil {
 		return nil, err
@@ -227,6 +236,12 @@ func (d *deployment) prepare(ctx context.Context) (string, []string, error) {
 		}
 	}
 	hadDatabase := d.state.Engine != ""
+	d.state.Many = d.plan.Many != nil
+	if d.state.Many {
+		if err := d.makeRandom(); err != nil {
+			return "", nil, err
+		}
+	}
 	d.state.Title, d.state.BackupDays, d.state.Engine = d.plan.Title, 0, ""
 	if d.plan.Database != nil {
 		d.state.Engine, d.state.BackupDays = d.plan.Database.Engine, d.plan.Database.BackupDays
@@ -238,7 +253,11 @@ func (d *deployment) prepare(ctx context.Context) (string, []string, error) {
 	if err := d.startData(ctx); err != nil {
 		return "", nil, err
 	}
-	if err := d.openBridge(ctx); err != nil {
+	if d.plan.Many == nil {
+		if err := d.openBridge(ctx); err != nil {
+			return "", logOf(err), err
+		}
+	} else if err := d.openToAll(ctx); err != nil {
 		return "", logOf(err), err
 	}
 	if hadDatabase && d.state.Engine != "" {
@@ -253,24 +272,27 @@ func (d *deployment) prepare(ctx context.Context) (string, []string, error) {
 
 func (d *deployment) ensureNetworks(ctx context.Context) error {
 	for _, network := range []string{proxyNetwork, d.plan.App} {
-		if err := d.ensureNetwork(ctx, network); err != nil {
+		if err := d.ensureNetwork(ctx, network, network); err != nil {
 			return err
 		}
+	}
+	if d.plan.Site.Files != nil {
+		return d.ensureNetwork(ctx, filesNetwork(d.plan.App), d.plan.App)
 	}
 	return nil
 }
 
-func (h *Host) ensureNetwork(ctx context.Context, name string) error {
+func (h *Host) ensureNetwork(ctx context.Context, name, app string) error {
 	if _, err := h.docker(ctx, "network", "inspect", "--format", "{{.Name}}", name); err == nil {
 		return nil
 	}
-	_, err := h.docker(ctx, "network", "create", "--label", labelApp+"="+name, name)
+	_, err := h.docker(ctx, "network", "create", "--label", labelApp+"="+app, name)
 	return err
 }
 
 func (d *deployment) startData(ctx context.Context) error {
 	file := d.appFile(d.plan.App, "data.json")
-	if d.plan.Database == nil && d.plan.Cache == nil {
+	if d.plan.Database == nil && d.plan.Cache == nil && d.plan.Site.Files == nil {
 		if _, err := os.Stat(file); err != nil {
 			return nil // there never was any
 		}
@@ -285,6 +307,11 @@ func (d *deployment) startData(ctx context.Context) error {
 	// a data store the design dropped stops; its volume stays until the environment is destroyed
 	if _, err := d.docker(ctx, "compose", "-f", file, "up", "--detach", "--remove-orphans", "--quiet-pull"); err != nil {
 		return err
+	}
+	if d.plan.Site.Files != nil {
+		if err := d.openFiles(ctx); err != nil {
+			return err
+		}
 	}
 	if d.plan.Database == nil {
 		return nil
@@ -589,6 +616,10 @@ func (d *deployment) containersOf(ctx context.Context, service string) ([]contai
 	if err != nil || len(ids) == 0 {
 		return nil, err
 	}
+	return d.inspect(ctx, ids)
+}
+
+func (d *deployment) inspect(ctx context.Context, ids []string) ([]container, error) {
 	text, err := d.docker(ctx, append([]string{"inspect"}, ids...)...)
 	if err != nil {
 		return nil, err
@@ -658,11 +689,6 @@ func (d *deployment) waitHealthy(ctx context.Context, s Service) error {
 
 // host is the name visitors use: some applications answer to nothing else.
 func (d *deployment) host() string { return hostIn(d.plan.Site.URL) }
-
-func answers(ctx context.Context, visitor *http.Client, address, host string) error {
-	_, err := asks(ctx, visitor, address, host)
-	return err
-}
 
 func asks(ctx context.Context, visitor *http.Client, address, host string) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
@@ -798,7 +824,9 @@ func (d *deployment) checkSite(ctx context.Context) (string, []string, error) {
 	address := fmt.Sprintf("http://127.0.0.1:%d%s", port, path)
 	var last error
 	for range 15 {
-		if last = answers(ctx, web.Client(5*time.Second), address, d.host()); last == nil {
+		var status int
+		status, last = asks(ctx, web.Client(5*time.Second), address, d.host())
+		if last == nil || d.plan.enough(main.Service, status) {
 			return "The proxy leads to this release", nil, nil
 		}
 		if len(site.Allowed) > 0 && strings.HasSuffix(last.Error(), "HTTP 403") {

@@ -25,7 +25,7 @@ func (h *Host) backup(ctx context.Context, app, why string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	kind, known := engines[state.Engine]
+	kind, known := state.kind()
 	if !known {
 		return "", errors.New("this environment has no database")
 	}
@@ -58,7 +58,7 @@ func (h *Host) restore(ctx context.Context, app, file string) error {
 	if err != nil {
 		return err
 	}
-	kind, known := engines[state.Engine]
+	kind, known := state.kind()
 	if !known {
 		return errors.New("this environment has no database")
 	}
@@ -120,4 +120,13 @@ func (h *Host) forgetBackups(app string, days int) {
 			_ = os.Remove(filepath.Join(h.backups(app), file.Name()))
 		}
 	}
+}
+
+// kind is how the database of this environment is saved and brought back.
+func (s *AppState) kind() (engine, bool) {
+	kind, known := engines[s.Engine]
+	if all, every := everyDatabase[s.Engine]; known && s.Many && every {
+		kind.dump, kind.restore, kind.suffix = all.dump, all.restore, all.suffix
+	}
+	return kind, known
 }

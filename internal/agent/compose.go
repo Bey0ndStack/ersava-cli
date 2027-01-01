@@ -172,6 +172,8 @@ var engines = map[string]engine{
 type Credentials struct {
 	Database string `json:"database"`
 	Root     string `json:"root"`
+	FilesKey string `json:"files_key,omitempty"`
+	Files    string `json:"files,omitempty"`
 }
 
 func databaseVolume(app string) string { return app + "-database" }
@@ -182,7 +184,19 @@ func dataFile(p *Plan, secret Credentials) ([]byte, error) {
 	labels := func(name string) map[string]string {
 		return map[string]string{labelApp: p.App, labelService: name}
 	}
-	alias := func(name string) object { return object{"app": object{"aliases": []string{name}}} }
+	alias := func(name string) object {
+		names := []string{name}
+		if p.Many != nil { // the application may have a container of this name itself
+			names = []string{"ersava-" + name}
+			for other, kind := range p.Many.Stores {
+				if kind == name {
+					names = append(names, other)
+				}
+			}
+			slices.Sort(names)
+		}
+		return object{"app": object{"aliases": names}}
+	}
 	if d := p.Database; d != nil {
 		values := map[string]string{
 			"POSTGRES_USER": databaseUser, "POSTGRES_DB": databaseName, "POSTGRES_PASSWORD": secret.Database,
@@ -213,11 +227,30 @@ func dataFile(p *Plan, secret Credentials) ([]byte, error) {
 			"mem_limit": "160m",
 		}, labels("cache"))
 	}
+	networks := object{"app": object{"external": true, "name": p.App}}
+	if p.Many != nil && p.Site.Files != nil {
+		rights, err := filesRights(p.Site.Files, secret)
+		if err != nil {
+			return nil, err
+		}
+		// the proxy comes in by a network of its own: the store has more ports than the one that asks
+		// for a key, and the containers of other environments must not see them
+		networks["files"] = object{"external": true, "name": filesNetwork(p.App)}
+		services["files"] = harden(object{
+			"image":       p.Many.FilesImage,
+			"environment": literal(map[string]string{"RIGHTS": string(rights)}),
+			"entrypoint":  []string{"sh", "-c", `umask 077; mkdir -p /etc/seaweedfs; printf %s "$$RIGHTS" > /etc/seaweedfs/s3.json; exec weed server -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0 -dir=/data -master.volumeSizeLimitMB=1024 -volume.max=0 -filer -s3 -s3.port=` + strconv.Itoa(filesPort) + ` -s3.domainName=` + p.Site.Files.Address + ` -s3.config=/etc/seaweedfs/s3.json`},
+			"networks":    object{"app": object{"aliases": []string{filesHost}}, "files": object{"aliases": []string{filesUpstream(p.App)}}},
+			"volumes":     []string{"objects:/data"},
+			"mem_limit":   "512m",
+		}, labels("files"))
+		volumes["objects"] = object{"name": p.App + "-files", "labels": map[string]string{labelApp: p.App}}
+	}
 	return json.MarshalIndent(object{
 		"name":     dataProject(p.App),
 		"services": services,
 		"volumes":  volumes,
-		"networks": object{"app": object{"external": true, "name": p.App}},
+		"networks": networks,
 	}, "", "  ")
 }
 
