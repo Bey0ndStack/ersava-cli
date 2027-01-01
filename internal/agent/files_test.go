@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -182,6 +183,25 @@ func TestFilesThatCannotLeaveAreSaidAndTriedAgain(t *testing.T) {
 	m.clock = m.clock.Add(2 * time.Hour)
 	m.guardOnce(ctx, quiet())
 	if k := m.kept()[backedUp]; k.FilesProblem != "" || k.Files != 2 {
+		t.Fatalf("%+v", k)
+	}
+}
+
+func TestAFolderThatNoReleaseHasMadeYetIsNoProblem(t *testing.T) {
+	m, _, s, _ := withFiles(t)
+	s.objects["x"] = []byte("x")
+	plain := m.run
+	m.run = func(ctx context.Context, in io.Reader, out io.Writer, name string, args ...string) error {
+		if strings.HasPrefix(strings.Join(args, " "), "volume inspect") {
+			return &Failure{Program: "docker", Log: []string{"Error response from daemon: get er-0b8f7f0e-folder-uploads: no such volume"}, Err: errors.New("exit status 1")}
+		}
+		return plain(ctx, in, out, name, args...)
+	}
+	if err := m.Copies(context.Background(), []string{"files", "on"}, nil, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	m.guardOnce(context.Background(), quiet())
+	if k := m.kept()[backedUp]; k.FilesProblem != "" || k.Files != 1 {
 		t.Fatalf("%+v", k)
 	}
 }

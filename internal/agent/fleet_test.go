@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -283,6 +285,30 @@ func TestABuildTakesItsBaseFromTheOtherPlace(t *testing.T) {
 	tries, said = nil, "RUN npm ci did not complete successfully: exit code 1"
 	if err := d.buildOne(context.Background(), folder, b, &transcript{}); err == nil || len(tries) != 1 {
 		t.Error(err, tries)
+	}
+}
+
+// A registry that only passes on what Docker Hub has says so itself, by the key it asks for.
+func TestAnImageBehindARegistryWithoutImagesIsTakenFromDockerHub(t *testing.T) {
+	m, service := newMachine(t), "registry.docker.io"
+	front := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v2/semitechnologies/weaviate/manifests/1.39.13" {
+			t.Error(r.URL.Path)
+		}
+		w.Header().Set("WWW-Authenticate", `Bearer realm="https://auth.docker.io/token",service="`+service+`",scope="repository:semitechnologies/weaviate:pull"`)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer front.Close()
+	m.web = front.Client()
+	image := strings.TrimPrefix(front.URL, "https://") + "/semitechnologies/weaviate:1.39.13"
+	m.write("src/Dockerfile", "FROM "+image+"\nFROM node:24\nFROM docker.io/x/y:1\n")
+	want := "--build-context " + image + "=docker-image://docker.io/semitechnologies/weaviate:1.39.13"
+	if got := strings.Join(m.otherPlaces(context.Background(), filepath.Join(m.root, "src/Dockerfile")), " "); got != want {
+		t.Error(got)
+	}
+	service = "cr.example.com" // it has its own
+	if got := m.otherPlaces(context.Background(), filepath.Join(m.root, "src/Dockerfile")); len(got) != 0 {
+		t.Error(got)
 	}
 }
 

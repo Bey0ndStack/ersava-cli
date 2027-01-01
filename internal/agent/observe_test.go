@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -197,5 +198,25 @@ func TestTheStateIsAboutTheLastMinutes(t *testing.T) {
 	app := got.Apps["er-0b8f7f0e"]
 	if app.Requests != 200 || app.Errors != 3 || app.Services["web"] != (Doing{CPU: 15, Memory: 30, Down: 1}) {
 		t.Errorf("%+v", app)
+	}
+}
+
+// A container that ends every few seconds is up most times somebody looks.
+func TestWhatEndsAgainAndAgainDoesNotRun(t *testing.T) {
+	m := newMachine(t)
+	m.answers["docker ps --all --quiet"] = "a\nb\nc"
+	line := func(id string, restarts int, up time.Duration) string {
+		return fmt.Sprintf("%s 0 running unless-stopped %d %s %s %s\n", id, restarts, m.clock.Add(-up).Format(time.RFC3339Nano), "er-0b8f7f0e", id)
+	}
+	m.answers["docker inspect --format {{.Id}}"] = line("a", 36, 9*time.Second) + line("b", 2, time.Hour) + line("c", 0, time.Second)
+	m.answers["docker stats"] = "a 1% 1%\nb 1% 1%\nc 1% 1%"
+	s, err := (&watcher{host: m.Host}).look(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, copies := range map[string]int{"a": 0, "b": 1, "c": 1} {
+		if u := s.Apps["er-0b8f7f0e"].Services[name]; u.Copies != copies || u.Wanted != 1 {
+			t.Errorf("%s: %+v", name, u)
+		}
 	}
 }

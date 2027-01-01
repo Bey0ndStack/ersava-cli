@@ -19,6 +19,21 @@ func main() {
 		log.Println("it crashed on purpose")
 		os.Exit(3)
 	}
+	if os.Getenv("FICKLE") != "" { // it answers, and ends after a while
+		time.AfterFunc(8*time.Second, func() { log.Fatal("it does not stay") })
+	}
+	if os.Getenv("HUNGRY") != "" {
+		log.Println("it takes all the memory there is")
+		var all [][]byte
+		for {
+			part := make([]byte, 8<<20)
+			for i := range part {
+				part[i] = 1
+			}
+			all = append(all, part)
+			time.Sleep(time.Duration(len(all)) * time.Millisecond)
+		}
+	}
 	if len(os.Args) > 1 && os.Args[1] == "work" {
 		for { // a worker
 			time.Sleep(time.Hour)
@@ -41,6 +56,12 @@ func main() {
 		fmt.Println("out", r.PathValue("text"))
 		fmt.Fprintln(os.Stderr, "err", r.PathValue("text"))
 		return "said"
+	})
+	say("/keep", func(*http.Request) string { // a file in a folder that outlives the container
+		if err := os.WriteFile("/uploads/kept", []byte("yes"), 0o600); err != nil {
+			return err.Error()
+		}
+		return "kept"
 	})
 	http.HandleFunc("/fail", func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "broken", 500) })
 	say("/cache", func(*http.Request) string { return ask(hostOf("REDIS_URL"), "PING\r\n") })

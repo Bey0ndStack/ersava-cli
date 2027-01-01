@@ -64,7 +64,7 @@ func newScene(t *testing.T) *scene {
 	// a folder Docker can mount and that is gone afterwards
 	host := NewHost()
 	host.root = t.TempDir()
-	for _, needed := range []string{"etc/os-release", "proc"} {
+	for _, needed := range []string{"etc/os-release", "proc", "var/lib/docker"} {
 		target := filepath.Join(host.root, needed)
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			t.Fatal(err)
@@ -253,6 +253,11 @@ func TestAReleaseThatDoesNotWorkChangesNothing(t *testing.T) {
 	s.expect("/version", "good")
 	if all := s.containers(); strings.Count(all, "\n") != 0 {
 		t.Errorf("the broken release is still there:\n%s", all)
+	}
+
+	outcome, _ = s.ship("hungry", goodImage+"ENV HUNGRY=1\n")
+	if outcome.OK || !strings.Contains(outcome.Message, "needs more than the 64 MB of memory it may take") {
+		t.Errorf("what took too much memory is told so: %+v", outcome)
 	}
 
 	s.plan.ReleaseCommands = []ReleaseCommand{{Service: "web", Command: "migrate"}}
@@ -462,7 +467,7 @@ func (s *scene) many() {
 	// the application asks the host of this address: by the name its authors gave it
 	web.Values["DATABASE_URL"] = "http://orders_api:8080"
 	web.Values["SHARED"], api.Values["SHARED"] = "{{RANDOM_QUEUE}}", "{{RANDOM_QUEUE}}"
-	store.Folders = map[string]string{"queue-data": "/data"}
+	store.Folders, web.Folders = map[string]string{"queue-data": "/data"}, map[string]string{"uploads": "/uploads"}
 	s.plan.Services = nil
 	for name, o := range map[string]*OneOfMany{"web": web, "api": api, "store": store} {
 		service := Service{Name: name, Port: 8080, CPUs: 0.25, MemoryMB: 64, Copies: 1, One: o}
@@ -522,8 +527,9 @@ func TestAnApplicationOfManyContainers(t *testing.T) {
 	s := newScene(t)
 	s.plan.Database, s.plan.Cache = nil, nil
 	s.many()
-	s.succeed(s.ship("one", goodImage))
+	s.succeed(s.ship("one", goodImage+"USER 65532:65532\n"))
 	s.expect("/health", "ok")
+	s.expect("/keep", "kept")          // the folder belongs to who writes into it
 	s.expect("/database", "reachable") // the page finds the API by its name
 	if _, secret := s.get("/env/SHARED"); len(secret) != 48 {
 		t.Errorf("the shared secret is %q", secret)
@@ -568,6 +574,18 @@ func TestAnApplicationOfManyContainers(t *testing.T) {
 	s.expect("/env/GREETING", "hello")
 	if s.idOf("store") != store {
 		t.Error("the store was started again")
+	}
+
+	// one that answers and ends a moment later, again and again, is no release either
+	for i := range s.plan.Services {
+		if s.plan.Services[i].Name == "web" {
+			delete(s.plan.Services[i].One.Values, "CRASH")
+			s.plan.Services[i].One.Values["FICKLE"] = "1"
+		}
+	}
+	outcome, _ = s.ship("one", goodImage)
+	if outcome.OK || outcome.Code != "RELEASE_NOT_HEALTHY" || !strings.Contains(outcome.Message, "web") {
+		t.Fatalf("%+v", outcome)
 	}
 
 	// nothing of it stays, not even its folders

@@ -144,7 +144,7 @@ func (w *watcher) look(ctx context.Context) (sample, error) {
 		return s, err
 	}
 	details, err := h.docker(ctx, append([]string{"inspect", "--format",
-		`{{.Id}} {{.HostConfig.NanoCpus}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}} ` +
+		`{{.Id}} {{.HostConfig.NanoCpus}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}} {{.RestartCount}} {{.State.StartedAt}} ` +
 			`{{index .Config.Labels "` + labelApp + `"}} {{index .Config.Labels "` + labelService + `"}}`}, ids...)...)
 	if err != nil {
 		return s, err
@@ -162,10 +162,10 @@ func (w *watcher) look(ctx context.Context) (sample, error) {
 	for _, line := range strings.Split(details, "\n") {
 		f := strings.Fields(line)
 		// a command before a release runs once and is not kept alive
-		if len(f) != 6 || f[3] != "unless-stopped" {
+		if len(f) != 8 || f[3] != "unless-stopped" {
 			continue
 		}
-		app, service := f[4], f[5]
+		app, service := f[6], f[7]
 		if _, ok := s.Apps[app]; !ok {
 			s.Apps[app] = appSample{Services: map[string]usage{}}
 		}
@@ -176,7 +176,10 @@ func (w *watcher) look(ctx context.Context) (sample, error) {
 		}
 		u := s.Apps[app].Services[service]
 		u.Wanted++
-		if f[2] == "running" {
+		// one that ends again and again is up most times somebody looks
+		began, _ := time.Parse(time.RFC3339Nano, f[5])
+		again := f[4] != "0" && h.now().Sub(began) < lookEvery
+		if f[2] == "running" && !again {
 			n := float64(u.Copies)
 			u.CPU = (u.CPU*n + used[f[0]][0]/share) / (n + 1)
 			u.Memory = (u.Memory*n + used[f[0]][1]) / (n + 1)

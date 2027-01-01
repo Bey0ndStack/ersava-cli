@@ -168,6 +168,9 @@ func (h *Host) filesOf(ctx context.Context, app string, state AppState) ([]liste
 	}
 	for _, name := range state.Folders {
 		folder, err := h.docker(ctx, "volume", "inspect", "--format", "{{.Mountpoint}}", folderVolume(app, name))
+		if err != nil && strings.Contains(strings.ToLower(err.Error()), "no such volume") {
+			continue // the first release has not come that far yet
+		}
 		if err != nil {
 			return nil, err
 		}

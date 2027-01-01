@@ -71,8 +71,10 @@ type Service struct {
 	HealthPath string   `json:"health_path"`
 	CPUs       float64  `json:"cpus"`
 	MemoryMB   int      `json:"memory_mb"`
-	Copies     int      `json:"copies"` // on this server; what answers visitors runs on each
-	Most       int      `json:"most"`   // as many as the agent may start when they are busy; 0: never more
+	// up to here while the server has room; 0: never above MemoryMB
+	MemoryMostMB int `json:"memory_most_mb"`
+	Copies       int `json:"copies"` // on this server; what answers visitors runs on each
+	Most         int `json:"most"`   // as many as the agent may start when they are busy; 0: never more
 	// only in an application of many containers
 	One *OneOfMany `json:"one,omitempty"`
 }
@@ -158,6 +160,16 @@ func (p *Plan) Validate() error {
 	return p.checkImages()
 }
 
+// fitTo lets no container go above half of the memory of this server.
+func (p *Plan) fitTo(serverMB int) {
+	for i := range p.Services {
+		p.Services[i].MemoryMostMB = min(p.Services[i].MemoryMostMB, serverMB/2)
+	}
+}
+
+// wallMB is where the system ends a container that wants more.
+func (s *Service) wallMB() int { return max(s.MemoryMB, s.MemoryMostMB) }
+
 func (p *Plan) checkServices() (map[string]Service, error) {
 	services := make(map[string]Service, len(p.Services))
 	for _, s := range p.Services {
@@ -169,7 +181,7 @@ func (p *Plan) checkServices() (map[string]Service, error) {
 			return nil, fmt.Errorf("two services are called %s", s.Name)
 		case owner == nil || owner[1] != p.App:
 			return nil, fmt.Errorf("%s runs an image that is not of this environment", s.Name)
-		case s.MemoryMB < 64 || s.CPUs <= 0 || s.Copies < 1 || s.Copies > mostCopies || s.Most > mostCopies || (s.Most != 0 && s.Most < s.Copies):
+		case s.MemoryMB < 64 || (s.MemoryMostMB != 0 && s.MemoryMostMB < s.MemoryMB) || s.CPUs <= 0 || s.Copies < 1 || s.Copies > mostCopies || s.Most > mostCopies || (s.Most != 0 && s.Most < s.Copies):
 			return nil, fmt.Errorf("%s has no valid size", s.Name)
 		case s.Port < 0 || s.Port > 65535 || (s.Port > 0 && s.One == nil && !strings.HasPrefix(s.HealthPath, "/")):
 			return nil, fmt.Errorf("%s has no valid port", s.Name)

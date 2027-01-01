@@ -40,6 +40,9 @@ func literal(values map[string]string) map[string]string {
 	return out
 }
 
+// goesFirst is how much sooner the system picks a service than what holds data (-1000 to 1000)
+const goesFirst = 500
+
 // harden is what every container gets, whatever the plan says: no new rights inside, no raw
 // network access, limits, and logs that do not fill the disk.
 func harden(service object, labels map[string]string) object {
@@ -70,8 +73,10 @@ func releaseFile(p *Plan, here []Service, environment map[string]string) ([]byte
 			"environment": literal(values),
 			"networks":    networks,
 			"cpus":        s.CPUs,
-			"mem_limit":   fmt.Sprintf("%dm", s.MemoryMB),
+			"mem_limit":   fmt.Sprintf("%dm", s.wallMB()),
 			"deploy":      object{"replicas": s.Copies},
+			// should the server itself run out of memory, a service goes before a database
+			"oom_score_adj": goesFirst,
 		}
 		if len(s.Command) > 0 {
 			command := make([]string, len(s.Command))

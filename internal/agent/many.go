@@ -357,7 +357,7 @@ func manyFile(p *Plan, facts, secrets map[string]string, files *filesAccess) ([]
 			"pull_policy": "never",
 			"environment": literal(s.toldTo(facts, secrets, files)),
 			"networks":    networks,
-			"mem_limit":   fmt.Sprintf("%dm", s.MemoryMB),
+			"mem_limit":   fmt.Sprintf("%dm", s.wallMB()),
 			// a share and no wall: a container may use what the others leave, which makes a Java
 			// service start in seconds and not in minutes
 			"cpu_shares":        max(2, int(s.CPUs*1024)),
@@ -366,6 +366,9 @@ func manyFile(p *Plan, facts, secrets map[string]string, files *filesAccess) ([]
 		}
 		if len(s.Command) > 0 {
 			service["command"] = literals(s.Command)
+		}
+		if s.One.Role != "store" {
+			service["oom_score_adj"] = goesFirst
 		}
 		if len(s.One.Entrypoint) > 0 {
 			service["entrypoint"] = literals(s.One.Entrypoint)

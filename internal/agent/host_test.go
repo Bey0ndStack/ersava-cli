@@ -212,8 +212,26 @@ func examplePlan(t *testing.T) *Plan {
 	return order.Plan
 }
 
+func TestAContainerMayTakeWhatTheServerCanSpare(t *testing.T) {
+	p := examplePlan(t)
+	p.Services[0].MemoryMB, p.Services[0].MemoryMostMB = 512, 2048
+	p.Services[1].MemoryMB, p.Services[1].MemoryMostMB = 512, 0 // in production
+	for server, wall := range map[int]int{16000: 2048, 2000: 1000, 900: 512} {
+		p.Services[0].MemoryMostMB = 2048
+		p.fitTo(server)
+		if one, other := p.Services[0].wallMB(), p.Services[1].wallMB(); one != wall || other != 512 {
+			t.Errorf("with %d MB: %d and %d", server, one, other)
+		}
+	}
+	p.Services[0].MemoryMostMB = 100
+	if _, err := p.checkServices(); err == nil {
+		t.Error("a wall below the size was accepted")
+	}
+}
+
 func TestContainersGetLimitsAndNothingOfTheServer(t *testing.T) {
 	p := examplePlan(t)
+	p.fitTo(0)
 	values := environmentOf(p, Credentials{Database: "pw"}, map[string]string{"API_KEY": "a$b", "DB_NAME": "mine"})
 	raw, err := releaseFile(p, p.Services, values)
 	if err != nil {
@@ -235,7 +253,7 @@ func TestContainersGetLimitsAndNothingOfTheServer(t *testing.T) {
 				t.Errorf("%s has %s", name, forbidden)
 			}
 		}
-		if s["mem_limit"] != "512m" || s["security_opt"].([]any)[0] != "no-new-privileges:true" {
+		if s["mem_limit"] != "512m" || s["oom_score_adj"] != 500.0 || s["security_opt"].([]any)[0] != "no-new-privileges:true" {
 			t.Errorf("%s: %v", name, s)
 		}
 	}

@@ -5,12 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Bey0ndStack/ersava-cli/internal/web"
 )
 
 // The same images are at two places. The digest is part of every name, so it does not matter who
@@ -123,14 +126,14 @@ func (d *deployment) buildOne(ctx context.Context, folder string, b Build, said 
 			return err
 		}
 		if wait == 0 {
-			args = append(args, otherPlaces(dockerfile)...)
+			args = append(args, d.otherPlaces(ctx, dockerfile)...)
 		}
 	}
 	return err
 }
 
 // otherPlaces leads the base images of a Dockerfile to where the same bytes are as well.
-func otherPlaces(dockerfile string) []string {
+func (h *Host) otherPlaces(ctx context.Context, dockerfile string) []string {
 	text, err := os.ReadFile(dockerfile)
 	if err != nil {
 		return nil
@@ -138,12 +141,56 @@ func otherPlaces(dockerfile string) []string {
 	var args []string
 	replaced := map[string]bool{}
 	for _, from := range fromLine.FindAllStringSubmatch(string(text), -1) {
-		if mirror := mirrorOf(from[1]); mirror != "" && !replaced[from[1]] {
-			replaced[from[1]] = true
+		if replaced[from[1]] {
+			continue
+		}
+		replaced[from[1]] = true
+		mirror := mirrorOf(from[1])
+		if mirror == "" {
+			mirror = h.onDockerHub(ctx, from[1])
+		}
+		if mirror != "" {
 			args = append(args, "--build-context", from[1]+"=docker-image://"+mirror)
 		}
 	}
 	return args
+}
+
+var (
+	elsewhere = regexp.MustCompile(`^([\w-]+(?:\.[\w-]+)*(?::\d+)?)/([a-z0-9][a-z0-9._/-]*)([:@][\w.:-]+)?$`)
+	ofHub     = regexp.MustCompile(`service="registry\.docker\.io",scope="repository:([a-z0-9._/-]+):pull"`)
+)
+
+// onDockerHub is the name of an image at Docker Hub when its own registry keeps nothing itself: it
+// then asks for a key of Docker Hub. Everybody who takes images there shares one limit, which is
+// reached on a busy day (Weaviate's is such a one).
+func (h *Host) onDockerHub(ctx context.Context, image string) string {
+	part := elsewhere.FindStringSubmatch(image)
+	if part == nil || !strings.ContainsAny(part[1], ".:") || part[1] == "docker.io" {
+		return ""
+	}
+	tag := strings.TrimLeft(part[3], ":@")
+	if tag == "" {
+		tag = "latest"
+	}
+	client := h.web
+	if client == nil {
+		client = web.Client(10 * time.Second)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, "https://"+part[1]+"/v2/"+part[2]+"/manifests/"+tag, nil)
+	if err != nil {
+		return ""
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return ""
+	}
+	res.Body.Close()
+	asked := ofHub.FindStringSubmatch(res.Header.Get("WWW-Authenticate"))
+	if res.StatusCode != http.StatusUnauthorized || asked == nil || asked[1] != part[2] {
+		return ""
+	}
+	return "docker.io/" + part[2] + part[3]
 }
 
 // notHandedOut: the build ended because an image could not be fetched, not because of the code.

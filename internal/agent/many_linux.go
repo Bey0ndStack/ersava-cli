@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -98,6 +99,9 @@ func (d *deployment) startMany(ctx context.Context, file string) (string, []stri
 		if _, err := d.docker(ctx, append(upCommand(file), names...)...); err != nil {
 			return "", logOf(err), err
 		}
+		if err := d.giveFolders(ctx, level); err != nil {
+			return "", logOf(err), err
+		}
 		for _, s := range level {
 			if s.One.Role == "job" {
 				continue
@@ -118,6 +122,9 @@ func (d *deployment) startMany(ctx context.Context, file string) (string, []stri
 		return "", logOf(err), err
 	}
 	if err := d.dropOld(ctx); err != nil {
+		return "", logOf(err), err
+	}
+	if err := d.steady(ctx); err != nil {
 		return "", logOf(err), err
 	}
 	kept := 0
@@ -187,6 +194,9 @@ func (d *deployment) bringNeeded(ctx context.Context, file, name string, ready m
 		if _, err := d.docker(ctx, append(upCommand(file), other)...); err != nil {
 			return logOf(err), err
 		}
+		if err := d.giveFolders(ctx, []Service{s}); err != nil {
+			return logOf(err), err
+		}
 		if err := d.waitForOne(ctx, s); err != nil {
 			return logOf(err), err
 		}
@@ -225,7 +235,7 @@ func (d *deployment) waitForOne(ctx context.Context, s Service) error {
 		if c == nil {
 			return fmt.Errorf("%s was not started", s.Name)
 		}
-		if err := d.crashed(ctx, s.Name, c.container); err != nil {
+		if err := d.crashed(ctx, s, c.container); err != nil {
 			return err
 		}
 		address := c.NetworkSettings.Networks[d.plan.App].IPAddress
@@ -257,6 +267,56 @@ func (d *deployment) waitForOne(ctx context.Context, s Service) error {
 			return err
 		}
 	}
+}
+
+// steady waits until every container has stayed up for a while. One can answer once and end a
+// moment later, again and again: Immich did, when its database ran out of memory. What this release
+// did not touch has been up for long, so it costs no time.
+func (d *deployment) steady(ctx context.Context) error {
+	deadline := d.now().Add(steadyWithin)
+	for {
+		wait := time.Duration(0)
+		for _, s := range d.plan.Services {
+			if s.One.Role == "job" {
+				continue
+			}
+			c, err := d.copyOf(ctx, s.Name)
+			if err != nil {
+				return err
+			}
+			if c == nil {
+				return fmt.Errorf("%s was not started", s.Name)
+			}
+			if c.State.OOMKilled {
+				d.starved = append(d.starved, c.ID)
+			}
+			rest := steadyFor
+			if c.State.Status == "running" {
+				rest = steadyFor - d.now().Sub(c.State.StartedAt)
+			}
+			if rest > 0 && d.now().Add(rest).After(deadline) {
+				return d.whatItSaid(ctx, c.container, d.whyNotSteady(ctx, s, c.container))
+			}
+			wait = max(wait, rest)
+		}
+		if wait <= 0 {
+			return nil
+		}
+		if err := d.pause(ctx, min(wait, 5*time.Second)); err != nil {
+			return err
+		}
+	}
+}
+
+// whyNotSteady names the one that ran out of memory, which can be another than the one that ends:
+// an application that loses its database goes as well.
+func (d *deployment) whyNotSteady(ctx context.Context, s Service, c container) error {
+	for _, other := range d.plan.Services {
+		if one, err := d.copyOf(ctx, other.Name); err == nil && one != nil && slices.Contains(d.starved, one.ID) {
+			return d.hungry(other, s)
+		}
+	}
+	return fmt.Errorf("%s answers, and ends again and again: it was started %d times", s.Name, c.RestartCount+1)
 }
 
 func listens(ctx context.Context, address string, port int) error {

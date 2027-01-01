@@ -1,13 +1,20 @@
 package agent
 
 import (
+	"archive/tar"
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 const pinned = "public.ecr.aws/x/y:1@sha256:0000000000000000000000000000000000000000000000000000000000000000"
@@ -226,6 +233,69 @@ func TestAHealthCheckKeepsTheWordsOfItsAuthor(t *testing.T) {
 	} {
 		if got := healthTest(c.said); !slices.Equal(got, c.want) {
 			t.Errorf("%v: %v", c.said, got)
+		}
+	}
+}
+
+// Immich answered, was called a success, and started 36 times more: its database had no memory left.
+func TestOnlyWhatStaysUpIsARelease(t *testing.T) {
+	type one struct {
+		lives   time.Duration // 0: it stays
+		starved bool
+	}
+	for name, c := range map[string]struct {
+		are  map[string]one
+		want string
+	}{
+		"all stay":                {map[string]one{}, ""},
+		"one ends":                {map[string]one{"web": {lives: 17 * time.Second}}, "web answers, and ends again and again"},
+		"its store has no memory": {map[string]one{"web": {lives: 17 * time.Second}, "queue": {starved: true}}, "queue was ended by the system, and web with it, because it needs more than the 512 MB"},
+	} {
+		m := newMachine(t)
+		began, plain := m.clock, m.run
+		m.run = func(ctx context.Context, in io.Reader, out io.Writer, program string, args ...string) error {
+			line := strings.Join(args, " ")
+			if _, service, asks := strings.Cut(line, "label="+labelService+"="); asks {
+				fmt.Fprintln(out, service)
+				return nil
+			}
+			if args[0] != "inspect" || args[1] == "--format" {
+				return plain(ctx, in, out, program, args...)
+			}
+			is, up, restarts := c.are[args[1]], m.clock.Sub(began), 0
+			if is.lives > 0 {
+				restarts = int(up / is.lives)
+				up %= is.lives
+			}
+			_, err := fmt.Fprintf(out, `[{"Id":%q,"RestartCount":%d,"State":{"Status":"running","OOMKilled":%t,"StartedAt":%q}}]`,
+				args[1], restarts, is.starved, m.clock.Add(-up).Format(time.RFC3339Nano))
+			return err
+		}
+		err := (&deployment{Host: m.Host, plan: shopOfMany()}).steady(context.Background())
+		switch took := m.clock.Sub(began); {
+		case c.want == "" && (err != nil || took < steadyFor || took > steadyFor+5*time.Second):
+			t.Errorf("%s: %v after %s", name, err, took)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestTheUserOfAnImageIsReadAndNotRun(t *testing.T) {
+	var packed bytes.Buffer
+	files := tar.NewWriter(&packed)
+	list := "root:x:0:0:root:/root:/bin/sh\ndify:x:1001:1002::/home/dify:/bin/sh\n"
+	if err := errors.Join(files.WriteHeader(&tar.Header{Name: "passwd", Mode: 0o644, Size: int64(len(list))}), func() error { _, err := files.Write([]byte(list)); return err }(), files.Close()); err != nil {
+		t.Fatal(err)
+	}
+	for user, want := range map[string][2]int{"": {0, 0}, "dify": {1001, 1002}, "65532": {65532, 65532}, "7:8": {7, 8}, "nobody-knows": {0, 0}} {
+		m := newMachine(t)
+		m.answers["docker image inspect"] = user
+		m.answers["docker ps"] = "abc"
+		m.answers["docker cp abc:/etc/passwd -"] = packed.String()
+		uid, gid, err := (&deployment{Host: m.Host, plan: shopOfMany()}).userOf(context.Background(), "api", "x")
+		if err != nil || [2]int{uid, gid} != want {
+			t.Errorf("%q: %d %d %v", user, uid, gid, err)
 		}
 	}
 }

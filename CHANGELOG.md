@@ -2,6 +2,17 @@
 
 The newest version stands on top. A version that is not released yet is released by itself, after every check is green ([release.yml](.github/workflows/release.yml)).
 
+## 0.5.2
+
+- Outside production a container may take up to four times its size while the server has room, and never more than half of the server. In production, and where somebody chose the size, the size is the limit.
+- When the system ends a container because it wants more memory than it may take, the release says so, with the limit.
+- A release of many containers ends well only when every container has stayed up for half a minute. One that answers and ends again and again is taken back.
+- A container that ends again and again counts as not running, so the alert for it comes.
+- Should the server itself run out of memory, a service is ended before a database.
+- A new folder belongs to the user that its container runs as, so a program that is not root can write into it.
+- An image behind a registry that only passes on what Docker Hub has is taken from Docker Hub when that registry is at its limit.
+- Copies of files leave out a folder that no release has made yet, and no longer call it a problem.
+
 ## 0.5.1
 
 - A build waits and tries again when a registry is busy or away for a moment.

@@ -30,6 +30,8 @@ const (
 	mostSource    = 4 << 30 // bytes after unpacking
 	mostFiles     = 200_000
 	crashes       = 3 // so many restarts mean that it will not start
+	steadyFor     = 30 * time.Second
+	steadyWithin  = 3 * time.Minute
 )
 
 // problem ends an order with a code the page can explain.
@@ -103,6 +105,8 @@ type deployment struct {
 	start map[string]int
 	// what a healthy copy of a service answers with
 	healthy map[string]string
+	// containers that the system ended, because they wanted more memory than they may take
+	starved []string
 }
 
 // step runs one part and tells the page how it went.
@@ -136,6 +140,7 @@ func (d *deployment) bringUp(ctx context.Context) ([]Thing, error) {
 	if d.state, err = d.loadApp(d.plan.App); err != nil {
 		return nil, err
 	}
+	d.plan.fitTo(memoryMB(filepath.Join(d.root, "proc/meminfo")))
 	if d.plan.Many != nil {
 		return d.bringUpMany(ctx)
 	}
@@ -623,8 +628,10 @@ func (d *deployment) switchOver(ctx context.Context, file string) error {
 type container struct {
 	ID    string
 	State struct {
-		Status   string
-		ExitCode int
+		Status    string
+		ExitCode  int
+		OOMKilled bool
+		StartedAt time.Time
 	}
 	RestartCount    int
 	NetworkSettings struct {
@@ -653,14 +660,32 @@ func (d *deployment) inspect(ctx context.Context, ids []string) ([]container, er
 }
 
 // crashed is the reason to stop waiting, with what the container said last.
-func (d *deployment) crashed(ctx context.Context, name string, c container) error {
+func (d *deployment) crashed(ctx context.Context, s Service, c container) error {
+	if c.State.OOMKilled { // Docker forgets it when the container starts again
+		d.starved = append(d.starved, c.ID)
+	}
+	var reason error
 	switch {
 	case c.State.Status == "exited", c.State.Status == "dead", c.State.Status == "restarting" && c.RestartCount >= crashes:
-		return d.whatItSaid(ctx, c, fmt.Errorf("%s stopped with exit code %d", name, c.State.ExitCode))
+		reason = fmt.Errorf("%s stopped with exit code %d", s.Name, c.State.ExitCode)
 	case c.RestartCount >= 2*crashes: // up again just now, when Docker no longer knows the exit code
-		return d.whatItSaid(ctx, c, fmt.Errorf("%s keeps stopping: it was started %d times", name, c.RestartCount+1))
+		reason = fmt.Errorf("%s keeps stopping: it was started %d times", s.Name, c.RestartCount+1)
+	default:
+		return nil
 	}
-	return nil
+	if slices.Contains(d.starved, c.ID) { // it says nothing about this itself
+		reason = d.hungry(s, s)
+	}
+	return d.whatItSaid(ctx, c, reason)
+}
+
+// hungry says which container ran out of memory, and who ended because of it.
+func (d *deployment) hungry(s, ended Service) error {
+	with := ""
+	if ended.Name != s.Name {
+		with = ", and " + ended.Name + " with it"
+	}
+	return fmt.Errorf("%s was ended by the system%s, because it needs more than the %d MB of memory it may take. Give it more in the settings of this environment, and deploy again", s.Name, with, s.wallMB())
 }
 
 func (d *deployment) whatItSaid(ctx context.Context, c container, reason error) error {
@@ -689,7 +714,7 @@ func (d *deployment) waitHealthy(ctx context.Context, s Service) error {
 		}
 		healthy := 0
 		for _, c := range copies {
-			if err := d.crashed(ctx, s.Name, c); err != nil {
+			if err := d.crashed(ctx, s, c); err != nil {
 				return err
 			}
 			address := fmt.Sprintf("http://%s:%d%s", c.NetworkSettings.Networks[d.plan.App].IPAddress, s.Port, s.HealthPath)
@@ -745,7 +770,7 @@ func (d *deployment) waitRunning(ctx context.Context, s Service) error {
 			return fmt.Errorf("%s was not started", s.Name)
 		}
 		for _, c := range copies {
-			if err := d.crashed(ctx, s.Name, c); err != nil {
+			if err := d.crashed(ctx, s, c); err != nil {
 				return err
 			}
 		}
