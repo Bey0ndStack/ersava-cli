@@ -1,0 +1,144 @@
+{
+ "containers": [
+  {
+   "id": "0123456789ab",
+   "name": "shop-web-1",
+   "image": "shop:latest",
+   "image_id": "feedfacecafe",
+   "state": "running",
+   "health": "healthy",
+   "restarts": 3,
+   "started": "2026-12-01T10:00:00Z",
+   "project": "shop",
+   "service": "web",
+   "folder": "/srv/shop",
+   "manager": "",
+   "app": "",
+   "ports": [
+    {
+     "inside": 3000,
+     "outside": 8080,
+     "public": false
+    },
+    {
+     "inside": 9000,
+     "outside": 0,
+     "public": false
+    }
+   ],
+   "networks": [
+    "shop_default"
+   ],
+   "mounts": [
+    {
+     "kind": "volume",
+     "from": "shop_uploads",
+     "to": "/app/uploads"
+    }
+   ],
+   "env_names": [
+    "DATABASE_URL",
+    "PORT"
+   ]
+  }
+ ],
+ "units": [
+  {
+   "name": "billing",
+   "state": "active",
+   "program": "/usr/bin/python3 main.py",
+   "folder": "/srv/billing/app",
+   "user": "deploy"
+  }
+ ],
+ "processes": [],
+ "kept": [
+  {
+   "name": "mailer",
+   "script": "/srv/mailer/index.js",
+   "folder": "/srv/mailer",
+   "copies": 2
+  }
+ ],
+ "sites": [
+  {
+   "server": "nginx",
+   "file": "/etc/nginx/sites-enabled/shop",
+   "names": [
+    "shop.example",
+    "www.shop.example"
+   ],
+   "tls": true,
+   "to": [
+    "127.0.0.1:8080",
+    "127.0.0.1:5000"
+   ],
+   "folder": ""
+  },
+  {
+   "server": "nginx",
+   "file": "/etc/nginx/sites-enabled/shop",
+   "names": [
+    "files.example"
+   ],
+   "tls": false,
+   "to": [],
+   "folder": "/var/www/files"
+  },
+  {
+   "server": "caddy",
+   "file": "/etc/caddy/Caddyfile",
+   "names": [
+    "blog.example",
+    "www.blog.example"
+   ],
+   "tls": true,
+   "to": [
+    "localhost:4000"
+   ],
+   "folder": "/srv/blog"
+  },
+  {
+   "server": "apache",
+   "file": "/etc/apache2/sites-enabled/000.conf",
+   "names": [
+    "php.example"
+   ],
+   "tls": false,
+   "to": [],
+   "folder": "/var/www/php"
+  }
+ ],
+ "folders": [
+  {
+   "path": "/srv/billing",
+   "remote": "https://github.com/acme/billing.git",
+   "branch": "main",
+   "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "path": "/srv/shop",
+   "remote": "",
+   "branch": "",
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+ ],
+ "timers": [
+  {
+   "file": "/etc/cron.d/clean",
+   "schedule": "*/5 * * * *",
+   "program": "/usr/local/bin/clean"
+  },
+  {
+   "file": "/var/spool/cron/crontabs/root",
+   "schedule": "0 3 * * *",
+   "program": "/root/backup.sh"
+  },
+  {
+   "file": "/var/spool/cron/crontabs/root",
+   "schedule": "@daily",
+   "program": "/usr/bin/php /srv/shop/cron.php"
+  }
+ ],
+ "blind": []
+}

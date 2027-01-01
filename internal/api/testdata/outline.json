@@ -87,6 +87,7 @@
   "GET /repositories/{repo_id}/branches",
   "GET /repositories/{repo_id}/commits",
   "GET /servers/{server_id}",
+  "GET /servers/{server_id}/found",
   "GET /status",
   "GET /teams",
   "GET /teams/{team_id}",
@@ -119,6 +120,7 @@
   "PATCH /servers/{server_id}",
   "PATCH /teams/{team_id}",
   "PATCH /teams/{team_id}/members/{user_id}",
+  "POST /agent/v1/census",
   "POST /agent/v1/join",
   "POST /agent/v1/questions/{question_id}/answer",
   "POST /agent/v1/work",
@@ -199,6 +201,7 @@
   "PUT /environments/{environment_id}/previews",
   "PUT /environments/{environment_id}/variables",
   "PUT /repositories/{repo_id}/deployment-branch",
+  "PUT /servers/{server_id}/found",
   "PUT /teams/{team_id}/ai/keys/{provider}",
   "PUT /teams/{team_id}/ai/order",
   "PUT /teams/{team_id}/billing/details",
@@ -252,6 +255,12 @@
    "name": true,
    "token": true,
    "you": false
+  },
+  "Address": {
+   "by": false,
+   "leads_to": false,
+   "name": false,
+   "tls": false
   },
   "AdviceList": {
    "advice": false,
@@ -620,6 +629,16 @@
    "node_type": false,
    "standby": false
   },
+  "Census": {
+   "blind": false,
+   "containers": false,
+   "folders": false,
+   "kept": false,
+   "processes": false,
+   "sites": false,
+   "timers": false,
+   "units": false
+  },
   "Change": {
    "service": true,
    "setting": false,
@@ -705,6 +724,12 @@
    "open_invoices": false,
    "servers": false,
    "still_there": false
+  },
+  "Code": {
+   "branch": false,
+   "commit": false,
+   "folder": false,
+   "remote": false
   },
   "CodeAccess": {
    "available": false,
@@ -1135,6 +1160,36 @@
    "os_name": false,
    "os_version": false
   },
+  "FoundAppRead": {
+   "addresses": false,
+   "code": true,
+   "data": false,
+   "env_names": false,
+   "first_seen_at": false,
+   "gone_at": true,
+   "how": false,
+   "key": false,
+   "last_seen_at": false,
+   "manager": false,
+   "name": false,
+   "notes": false,
+   "parts": false,
+   "ports": false,
+   "timers": false
+  },
+  "FoundChangeRead": {
+   "app_key": false,
+   "at": false,
+   "text": false,
+   "what": false
+  },
+  "FoundRead": {
+   "apps": false,
+   "changes": false,
+   "looked_at": true,
+   "notes": false,
+   "on": false
+  },
   "GitHubAccessRead": {
    "app_configured": false,
    "app_install_url": true,
@@ -1319,6 +1374,11 @@
   "JoinedTeam": {
    "team_id": false
   },
+  "Kept": {
+   "kind": false,
+   "part": false,
+   "where": false
+  },
   "Keys": {
    "access_token": false,
    "expires_in": false,
@@ -1375,6 +1435,9 @@
    "since": true,
    "until": true
   },
+  "LookAround": {
+   "on": false
+  },
   "MachineRead": {
    "cpus": false,
    "ec2": false,
@@ -1407,6 +1470,7 @@
   },
   "Next": {
    "handover": true,
+   "look": false,
    "order": true,
    "questions": false,
    "seconds": false
@@ -1466,6 +1530,14 @@
    "slug": false,
    "summary": false,
    "title": false
+  },
+  "Part": {
+   "kind": false,
+   "name": false,
+   "restarts": false,
+   "runs": false,
+   "state": false,
+   "version": false
   },
   "PartRead": {
    "key": false,
@@ -1825,6 +1897,72 @@
    "heading": false,
    "text": false
   },
+  "SeenContainer": {
+   "app": false,
+   "env_names": false,
+   "folder": false,
+   "health": false,
+   "image": false,
+   "image_id": false,
+   "manager": false,
+   "mounts": false,
+   "name": false,
+   "networks": false,
+   "ports": false,
+   "project": false,
+   "restarts": false,
+   "service": false,
+   "started": false,
+   "state": false
+  },
+  "SeenFolder": {
+   "branch": false,
+   "commit": false,
+   "path": false,
+   "remote": false
+  },
+  "SeenKept": {
+   "copies": false,
+   "folder": false,
+   "name": false,
+   "script": false
+  },
+  "SeenMount": {
+   "from": false,
+   "kind": false,
+   "to": false
+  },
+  "SeenPort": {
+   "inside": false,
+   "outside": false,
+   "public": false
+  },
+  "SeenProcess": {
+   "folder": false,
+   "name": false,
+   "port": false,
+   "unit": false
+  },
+  "SeenSite": {
+   "file": false,
+   "folder": false,
+   "names": false,
+   "server": false,
+   "tls": false,
+   "to": false
+  },
+  "SeenTimer": {
+   "file": false,
+   "program": false,
+   "schedule": false
+  },
+  "SeenUnit": {
+   "folder": false,
+   "name": false,
+   "program": false,
+   "state": false,
+   "user": false
+  },
   "Series": {
    "name": false,
    "of": false,
@@ -1845,6 +1983,7 @@
   "ServerRead": {
    "address": true,
    "agent_version": true,
+   "can_look": false,
    "client_id": true,
    "created_at": false,
    "environments": false,
@@ -1852,12 +1991,14 @@
    "id": false,
    "inner_address": true,
    "last_seen_at": true,
+   "look_around": false,
    "name": false,
    "newer_agent": true,
    "online": false,
    "problems": false,
    "public": false,
-   "status": false
+   "status": false,
+   "team_id": false
   },
   "ServerUpdate": {
    "address": true,

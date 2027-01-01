@@ -136,6 +136,7 @@ type next struct {
 	Order     *Signed    `json:"order"`
 	Questions []Question `json:"questions"`
 	Seconds   int        `json:"seconds"`
+	Look      bool       `json:"look"` // somebody wants to know what else runs here
 }
 
 // work says that the server is there and asks what to do. Facts and state are nil when
@@ -169,6 +170,10 @@ func (l *Link) report(ctx context.Context, order string, steps ...StepReport) ([
 	body := map[string]any{"steps": append([]StepReport{}, steps...)}
 	err := l.call(ctx, http.MethodPost, "/agent/v1/work/"+order+"/report", body, &asked)
 	return asked.Questions, err
+}
+
+func (l *Link) tellCensus(ctx context.Context, c Census) error {
+	return l.call(ctx, http.MethodPost, "/agent/v1/census", c, nil)
 }
 
 func (l *Link) answer(ctx context.Context, question string, answer Answer) error {

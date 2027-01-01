@@ -216,3 +216,16 @@ func TestPlansOfRealApplications(t *testing.T) {
 		}
 	}
 }
+
+// On a real server Kafka was fine and waited for until the end: "CMD-SHELL" was run as a program.
+func TestAHealthCheckKeepsTheWordsOfItsAuthor(t *testing.T) {
+	for _, c := range []struct{ said, want []string }{
+		{[]string{"CMD-SHELL", "nc -z localhost $PORT"}, []string{"CMD-SHELL", "nc -z localhost $$PORT"}},
+		{[]string{"CMD", "pg_isready"}, []string{"CMD", "pg_isready"}},
+		{[]string{"pg_isready", "-q"}, []string{"CMD", "pg_isready", "-q"}},
+	} {
+		if got := healthTest(c.said); !slices.Equal(got, c.want) {
+			t.Errorf("%v: %v", c.said, got)
+		}
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"os"
 	"reflect"
 	"sync/atomic"
 	"time"
@@ -19,6 +20,7 @@ const (
 	longestWait  = 2 * time.Minute
 	tellFor      = time.Hour // how long the end of an order is worth repeating
 	lookAtBackup = 10 * time.Minute
+	lookFor      = time.Minute // at most, for everything that runs here
 )
 
 // Agent is the program that stays.
@@ -31,6 +33,7 @@ type Agent struct {
 	sentAt  time.Time
 	lastSaw time.Time             // backups
 	state   atomic.Pointer[State] // what Ersava has not heard yet
+	looking atomic.Bool           // at what else runs here
 }
 
 // New is the agent of this machine.
@@ -41,6 +44,7 @@ func New(host *Host, id *Identity, version string, log *slog.Logger) *Agent {
 // Run asks for work until the context ends. Ersava says when to come back; while it cannot
 // be reached, the agent waits longer every time, and what runs here goes on running.
 func (a *Agent) Run(ctx context.Context) error {
+	a.finishOld(ctx)
 	failures := 0
 	for {
 		seconds, err := a.once(ctx)
@@ -81,6 +85,9 @@ func (a *Agent) once(ctx context.Context) (int, error) {
 		a.sent, a.sentAt = *facts, a.host.now()
 	}
 	a.reply(ctx, answer.Questions)
+	if answer.Look {
+		a.lookAround(ctx)
+	}
 	if answer.Handover != nil { // before the order, which may be signed with the next key only
 		if err := a.host.follow(a.id, *answer.Handover); err != nil {
 			a.log.Error("the key of Ersava was not changed", "error", err)
@@ -108,6 +115,21 @@ func (a *Agent) reply(ctx context.Context, questions []Question) {
 			}
 		}()
 	}
+}
+
+// lookAround tells what runs here besides Ersava. It reads only, so it does not wait for an order.
+func (a *Agent) lookAround(ctx context.Context) {
+	if !a.looking.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer a.looking.Store(false)
+		ctx, cancel := context.WithTimeout(ctx, lookFor)
+		defer cancel()
+		if err := a.link.tellCensus(ctx, a.host.census(ctx)); err != nil {
+			a.log.Warn("what runs here could not be told", "error", err)
+		}
+	}()
 }
 
 // news returns the facts if they changed or are old. The free disk space always changes a bit.
@@ -139,13 +161,41 @@ func (a *Agent) carryOut(ctx context.Context, sent Signed) {
 		return
 	}
 	a.log.Info("order", "kind", order.Kind, "id", order.ID)
+	a.host.noteUnderWay(unfinished{ID: order.ID, Outcome: interrupted})
 	alive := a.signsOfLife(ctx, order.ID)
 	a.host.busy.Lock()
 	outcome := a.do(ctx, order)
 	a.host.busy.Unlock()
 	alive()
 	a.log.Info("order ended", "id", order.ID, "ok", outcome.OK, "message", outcome.Message)
+	if ctx.Err() != nil { // told after the next start: nobody hears this program any more
+		return
+	}
+	a.host.noteUnderWay(unfinished{ID: order.ID, Outcome: outcome})
 	a.tellEnd(ctx, order.ID, outcome)
+}
+
+// unfinished is an order whose end Ersava has not heard. It outlives this program, so that an
+// update of the agent or a restart of the server never leaves a deployment waiting for nobody.
+type unfinished struct {
+	ID      string  `json:"id"`
+	Outcome Outcome `json:"outcome"`
+}
+
+var interrupted = Outcome{Code: "SERVER_FAILED", Message: "The agent was stopped or the server was restarted in the middle of this. Deploy again."}
+
+func (h *Host) underWayFile() string { return h.path("under-way.json") }
+
+// noteUnderWay never stops the work itself: at worst Ersava notices the silence by itself.
+func (h *Host) noteUnderWay(u unfinished) { _ = writeJSON(h.underWayFile(), u) }
+
+func (a *Agent) finishOld(ctx context.Context) {
+	var old unfinished
+	if err := readJSON(a.host.underWayFile(), &old); err != nil || old.ID == "" {
+		return
+	}
+	a.log.Info("an order from before this start is ended", "id", old.ID, "ok", old.Outcome.OK)
+	a.tellEnd(ctx, old.ID, old.Outcome)
 }
 
 func (a *Agent) do(ctx context.Context, order *Order) Outcome {
@@ -205,10 +255,12 @@ func (a *Agent) tellEnd(ctx context.Context, order string, outcome Outcome) {
 		err := a.link.finish(ctx, order, outcome)
 		var refused *Refused
 		if err == nil {
+			_ = os.Remove(a.host.underWayFile())
 			return
 		}
 		if errors.As(err, &refused) && refused.Status < http.StatusInternalServerError && refused.Status != http.StatusTooManyRequests {
 			a.log.Warn("Ersava did not take the end of an order", "error", err)
+			_ = os.Remove(a.host.underWayFile())
 			return
 		}
 		if a.host.pause(ctx, wait) != nil {

@@ -352,7 +352,7 @@ func manyFile(p *Plan, facts, secrets map[string]string, files *filesAccess) ([]
 		}
 		if len(s.One.Health) > 0 {
 			service["healthcheck"] = object{
-				"test": append([]string{"CMD"}, literals(s.One.Health)...), "interval": "5s", "timeout": "10s", "retries": 60,
+				"test": healthTest(s.One.Health), "interval": "5s", "timeout": "10s", "retries": 60,
 			}
 		}
 		var mounts []string
@@ -427,4 +427,13 @@ exec mysqldump --single-transaction --routines --no-tablespaces -h 127.0.0.1 -u 
 		restore: []string{"sh", "-c", `MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -h 127.0.0.1 -u root`},
 		suffix:  ".all.sql",
 	},
+}
+
+// healthTest is the check as Compose writes it. The plan has it in the words of its author, who
+// says first whether a shell reads it; a plain command is one without a shell.
+func healthTest(words []string) []string {
+	if words[0] == "CMD" || words[0] == "CMD-SHELL" {
+		return append([]string{words[0]}, literals(words[1:])...)
+	}
+	return append([]string{"CMD"}, literals(words)...)
 }

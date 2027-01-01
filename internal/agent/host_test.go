@@ -662,6 +662,28 @@ func TestTheEndOfAnOrderIsRepeated(t *testing.T) {
 	}
 }
 
+func TestAnOrderThatWasInterruptedEndsAfterTheNextStart(t *testing.T) {
+	m, c := newMachine(t), newControl(t)
+	m.now = time.Now
+	id := c.identity()
+	c.order(map[string]any{"kind": "DESTROY", "app": "er-0b8f7f0e"})
+	stopped, stop := context.WithCancel(context.Background())
+	m.noteUnderWay(unfinished{ID: "1", Outcome: interrupted}) // what is there when the power goes
+	stop()
+	New(m.Host, id, "1", quiet()).tellEnd(stopped, "1", Outcome{OK: true})
+	if len(c.outcomes) != 0 {
+		t.Fatal("nobody can be told any more")
+	}
+	New(m.Host, id, "2", quiet()).finishOld(context.Background())
+	if outcome, _ := c.last(); outcome.OK || !strings.Contains(outcome.Message, "Deploy again") {
+		t.Fatalf("%+v", outcome)
+	}
+	New(m.Host, id, "2", quiet()).finishOld(context.Background())
+	if len(c.outcomes) != 1 {
+		t.Fatal("told twice")
+	}
+}
+
 // ───────────────────────── joining ─────────────────────────
 
 func TestJoiningAndLeaving(t *testing.T) {

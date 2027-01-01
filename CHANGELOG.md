@@ -2,6 +2,12 @@
 
 The newest version stands on top. A version that is not released yet is released by itself, after every check is green ([release.yml](.github/workflows/release.yml)).
 
+## 0.3.0
+
+- `ersava-agent` can look at what runs on a server already: containers, services, sites, scheduled jobs and repositories. It is off until somebody turns it on in Ersava, it changes nothing, and of variables it reads only the names.
+- Health checks of a Compose file keep their first word. Containers such as Kafka never became healthy before.
+- An order that was interrupted, by an update of the agent or a restart of the server, is ended after the next start. Ersava waited for it before.
+
 ## 0.2.0
 
 - `ersava-agent` runs applications of many containers on one server: their services, workers, queues and jobs, in the order they need, with a database for each service. A release changes only the containers that are different.

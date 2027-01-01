@@ -31,7 +31,7 @@ func (h *Host) facts(ctx context.Context) Facts {
 		DiskFreeGB:  free,
 		Docker:      docker,
 		Compose:     compose,
-		Can:         []string{"fleet", "many"},
+		Can:         []string{"fleet", "many", "census"},
 		Listeners:   listeners(filepath.Join(h.root, "proc"), h.proxyPorts()),
 	}
 }
@@ -79,9 +79,8 @@ func disk(root string) (total, free float64) {
 
 func round(value float64) float64 { return float64(int(value*10)) / 10 }
 
-// listeners reads the open TCP ports and who holds them from /proc. Ports of Ersava's own
-// proxy are marked: they are not in the way.
-func listeners(proc string, own map[int]bool) []Listener {
+// holdersOf says which process holds each listening port; "0" when that cannot be told.
+func holdersOf(proc string) map[int]string {
 	sockets := map[string]int{} // inode -> port
 	for _, table := range []string{"net/tcp", "net/tcp6"} {
 		file, err := os.Open(filepath.Join(proc, table))
@@ -103,7 +102,7 @@ func listeners(proc string, own map[int]bool) []Listener {
 	}
 	holders := map[int]string{}
 	for _, port := range sockets {
-		holders[port] = ""
+		holders[port] = "0"
 	}
 	links, _ := filepath.Glob(filepath.Join(proc, "[0-9]*/fd/*"))
 	for _, link := range links {
@@ -112,10 +111,19 @@ func listeners(proc string, own map[int]bool) []Listener {
 			continue
 		}
 		port, listening := sockets[strings.TrimSuffix(strings.TrimPrefix(target, "socket:["), "]")]
-		if !listening || holders[port] != "" {
-			continue
+		if listening && holders[port] == "0" {
+			holders[port] = filepath.Base(filepath.Dir(filepath.Dir(link)))
 		}
-		name, _ := os.ReadFile(filepath.Join(filepath.Dir(filepath.Dir(link)), "comm"))
+	}
+	return holders
+}
+
+// listeners reads the open TCP ports and who holds them from /proc. Ports of Ersava's own
+// proxy are marked: they are not in the way.
+func listeners(proc string, own map[int]bool) []Listener {
+	holders := map[int]string{}
+	for port, pid := range holdersOf(proc) {
+		name, _ := os.ReadFile(filepath.Join(proc, pid, "comm"))
 		holders[port] = strings.TrimSpace(string(name))
 	}
 	found := make([]Listener, 0, len(holders))
