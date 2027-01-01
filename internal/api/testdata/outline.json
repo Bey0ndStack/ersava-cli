@@ -2,6 +2,8 @@
  "routes": [
   "DELETE /assistant/questions/{question_id}/thread",
   "DELETE /auth/me",
+  "DELETE /auth/profile/ways/{way_id}",
+  "DELETE /auth/sessions/{session_id}",
   "DELETE /channels/{channel_id}",
   "DELETE /clients/{client_id}",
   "DELETE /environments/{environment_id}",
@@ -38,6 +40,9 @@
   "GET /auth/google/callback",
   "GET /auth/google/login",
   "GET /auth/me",
+  "GET /auth/me/leaving",
+  "GET /auth/profile",
+  "GET /auth/sessions",
   "GET /auth/ways",
   "GET /aws-accounts/{account_id}/onboarding",
   "GET /clients/{client_id}",
@@ -104,6 +109,8 @@
   "GET /teams/{team_id}/closing",
   "GET /teams/{team_id}/costs",
   "GET /teams/{team_id}/exceptions",
+  "GET /teams/{team_id}/github",
+  "GET /teams/{team_id}/github/repositories",
   "GET /teams/{team_id}/gitlab",
   "GET /teams/{team_id}/gitlab/projects",
   "GET /teams/{team_id}/invitations",
@@ -112,6 +119,7 @@
   "GET /teams/{team_id}/servers",
   "GET /teams/{team_id}/support",
   "GET /teams/{team_id}/tokens",
+  "PATCH /auth/profile",
   "PATCH /aws-accounts/{account_id}",
   "PATCH /channels/{channel_id}",
   "PATCH /clients/{client_id}",
@@ -139,6 +147,7 @@
   "POST /auth/email-login",
   "POST /auth/logout",
   "POST /auth/logout-everywhere",
+  "POST /auth/profile/ways/{provider}",
   "POST /aws-accounts/{account_id}/verify",
   "POST /channels/{channel_id}/test",
   "POST /deployments/{deployment_id}/apply",
@@ -162,6 +171,7 @@
   "POST /environments/{environment_id}/metrics",
   "POST /environments/{environment_id}/pipelines",
   "POST /environments/{environment_id}/rollback",
+  "POST /github/installed",
   "POST /invitations/accept",
   "POST /invitations/preview",
   "POST /invoices/{invoice_id}/pay",
@@ -175,6 +185,7 @@
   "POST /projects/{project_id}/environments",
   "POST /projects/{project_id}/repositories",
   "POST /repositories/{repo_id}/analyses",
+  "POST /repositories/{repo_id}/branches",
   "POST /repositories/{repo_id}/sync",
   "POST /servers/{server_id}/install-command",
   "POST /support/enter",
@@ -253,6 +264,7 @@
   "Actor": {
    "kind": false,
    "name": true,
+   "picture": true,
    "token": true,
    "you": false
   },
@@ -625,6 +637,9 @@
    "runs": false,
    "spend": false,
    "unpaid_since": true
+  },
+  "BranchLookup": {
+   "name": false
   },
   "BranchRead": {
    "id": false,
@@ -1208,13 +1223,17 @@
   "GitHubAccessRead": {
    "app_configured": false,
    "app_install_url": true,
-   "app_installations": true,
-   "app_installations_usable": true,
    "mode_for_public_repos": false,
    "rate_limit_limit": true,
    "rate_limit_remaining": true,
    "token_configured": false,
    "webhook_enabled": false
+  },
+  "GitHubPlaces": {
+   "accounts": false,
+   "available": false,
+   "install_url": true,
+   "login": true
   },
   "Greeting": {
    "facts": true,
@@ -1298,6 +1317,21 @@
    "command": false,
    "expires_at": false,
    "server": false
+  },
+  "InstallationRead": {
+   "account": false,
+   "everything": false,
+   "number": false,
+   "organization": false,
+   "settings_url": false,
+   "suspended": false
+  },
+  "InstalledAsk": {
+   "account": true,
+   "installation": true
+  },
+  "InstalledRead": {
+   "account": true
   },
   "InvitationCreate": {
    "client_id": true,
@@ -1409,6 +1443,12 @@
   "KnownValue": {
    "kind": false,
    "value": true
+  },
+  "Leaving": {
+   "team": false,
+   "team_id": false,
+   "what": false,
+   "why": true
   },
   "LeftOut": {
    "name": false,
@@ -1667,6 +1707,19 @@
    "projects_at_least": false,
    "server": false
   },
+  "Profile": {
+   "avatar_url": true,
+   "can_add": false,
+   "email": true,
+   "main": false,
+   "name": true,
+   "name_chosen": false,
+   "signed_in_just_now": false,
+   "ways": false
+  },
+  "ProfileUpdate": {
+   "name": true
+  },
   "Program": {
    "folder": false,
    "version": false
@@ -1855,21 +1908,37 @@
   "RepositoryConnect": {
    "url": false
   },
+  "RepositoryOffer": {
+   "archived": false,
+   "path": false,
+   "private": false,
+   "url": false
+  },
+  "RepositoryOffers": {
+   "listed": false,
+   "next": true,
+   "repositories": false,
+   "total": false
+  },
   "RepositoryRead": {
    "access_mode": false,
    "branch_count": false,
    "branches_truncated": false,
+   "chosen_branch": true,
    "connected_at": false,
    "default_branch": false,
    "deployment_branch": true,
    "host": false,
    "host_repository_id": false,
    "id": false,
+   "is_archived": false,
    "is_private": false,
    "last_synced_at": true,
    "name": false,
    "owner": false,
    "project_id": false,
+   "trouble": true,
+   "trouble_at": true,
    "updated_at": false,
    "url": false
   },
@@ -2032,6 +2101,14 @@
    "memory": false,
    "min_tasks": false
   },
+  "SessionRead": {
+   "browser": true,
+   "created_at": false,
+   "id": false,
+   "this": false,
+   "used_at": false,
+   "way": true
+  },
   "ShareStep": {
    "percent": false,
    "up_to_usd": true
@@ -2129,6 +2206,7 @@
   "TeamAuditEntry": {
    "action": false,
    "actor_name": true,
+   "actor_picture": true,
    "actor_token": true,
    "actor_user_id": true,
    "created_at": false,
@@ -2287,10 +2365,24 @@
    "terminal": false,
    "your_decision": false
   },
+  "WayAddress": {
+   "url": false
+  },
+  "WayRead": {
+   "created_at": false,
+   "id": false,
+   "name": true,
+   "provider": false,
+   "used_at": false
+  },
+  "WayStart": {
+   "next": true
+  },
   "WaysIn": {
    "github": false,
    "gitlab": false,
-   "google": false
+   "google": false,
+   "open": false
   },
   "Wish": {
    "client_id": false,

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 // The same images are at two places. The digest is part of every name, so it does not matter who
@@ -109,14 +110,32 @@ func (d *deployment) buildOne(ctx context.Context, folder string, b Build, said 
 		args = append(args, "--target", b.Target)
 	}
 	source := filepath.Join(folder, filepath.FromSlash(b.Context))
-	err := d.run(ctx, nil, said, "docker", append(slices.Clone(args), source)...)
-	if err == nil || !notHandedOut(logOf(err)) {
-		return err
+	var err error
+	// a registry that is busy or away for a moment must not cost a build of half an hour
+	for _, wait := range []time.Duration{0, 15 * time.Second, time.Minute} {
+		if wait > 0 {
+			if err := d.pause(ctx, wait); err != nil {
+				return err
+			}
+			*said = transcript{}
+		}
+		if err = d.run(ctx, nil, said, "docker", append(slices.Clone(args), source)...); err == nil || !notHandedOut(logOf(err)) {
+			return err
+		}
+		if wait == 0 {
+			args = append(args, otherPlaces(dockerfile)...)
+		}
 	}
-	text, readErr := os.ReadFile(dockerfile)
-	if readErr != nil {
-		return err
+	return err
+}
+
+// otherPlaces leads the base images of a Dockerfile to where the same bytes are as well.
+func otherPlaces(dockerfile string) []string {
+	text, err := os.ReadFile(dockerfile)
+	if err != nil {
+		return nil
 	}
+	var args []string
 	replaced := map[string]bool{}
 	for _, from := range fromLine.FindAllStringSubmatch(string(text), -1) {
 		if mirror := mirrorOf(from[1]); mirror != "" && !replaced[from[1]] {
@@ -124,16 +143,14 @@ func (d *deployment) buildOne(ctx context.Context, folder string, b Build, said 
 			args = append(args, "--build-context", from[1]+"=docker-image://"+mirror)
 		}
 	}
-	if len(replaced) == 0 {
-		return err
-	}
-	*said = transcript{}
-	return d.run(ctx, nil, said, "docker", append(args, source)...)
+	return args
 }
 
 // notHandedOut: the build ended because an image could not be fetched, not because of the code.
 func notHandedOut(log []string) bool {
 	text := strings.Join(log, "\n")
-	return strings.Contains(text, "public.ecr.aws") &&
-		(strings.Contains(text, "failed to resolve source metadata") || strings.Contains(text, "failed to copy") || strings.Contains(text, "toomanyrequests"))
+	fetching := strings.Contains(text, "failed to resolve source metadata") || strings.Contains(text, "failed to copy") || strings.Contains(text, "toomanyrequests")
+	// one that is not there, or not for us, is not there in a minute either
+	final := strings.Contains(text, "not found") || strings.Contains(text, "insufficient_scope") || strings.Contains(text, "authorization failed")
+	return fetching && !final
 }

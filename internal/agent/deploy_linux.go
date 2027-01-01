@@ -297,9 +297,9 @@ func (h *Host) ensureNetwork(ctx context.Context, name, app string) error {
 func (d *deployment) startData(ctx context.Context) error {
 	file := d.appFile(d.plan.App, "data.json")
 	if d.plan.Database == nil && d.plan.Cache == nil && d.plan.Site.Files == nil {
-		if _, err := os.Stat(file); err != nil {
-			return nil // there never was any
-		}
+		// Compose refuses a file without services. What an earlier design had stops, and its volumes
+		// stay until the environment is destroyed
+		return d.removeData(ctx, file)
 	}
 	content, err := dataFile(d.plan, d.state.Secret)
 	if err != nil {
@@ -321,6 +321,25 @@ func (d *deployment) startData(ctx context.Context) error {
 		return nil
 	}
 	return d.waitForDatabase(ctx, d.plan.App, d.plan.Database.Engine)
+}
+
+func (d *deployment) removeData(ctx context.Context, file string) error {
+	ids, err := d.lines(ctx, "ps", "--all", "--quiet", "--filter", "label=com.docker.compose.project="+dataProject(d.plan.App))
+	if err != nil {
+		return err
+	}
+	if len(ids) > 0 {
+		if _, err := d.docker(ctx, append([]string{"stop", "--timeout", "60"}, ids...)...); err != nil {
+			return err
+		}
+		if _, err := d.docker(ctx, append([]string{"rm"}, ids...)...); err != nil {
+			return err
+		}
+	}
+	if err := os.Remove(file); err != nil && !isMissing(err) {
+		return err
+	}
+	return nil
 }
 
 func (h *Host) waitForDatabase(ctx context.Context, app, kind string) error {

@@ -269,6 +269,16 @@ func TestABuildTakesItsBaseFromTheOtherPlace(t *testing.T) {
 	if want := "--build-context public.ecr.aws/docker/library/node:24" + digest + "=docker-image://docker.io/library/node:24" + digest; strings.Count(tries[1], "--build-context") != 1 || !strings.Contains(tries[1], want) {
 		t.Error(tries[1])
 	}
+	// a registry without another place is asked again after a while, and an image that is not there is not
+	m.write("src/Dockerfile", "FROM ghcr.io/x/y"+digest+"\n")
+	tries, said, m.pauses = nil, "toomanyrequests: retry-after: 287µs", nil
+	if err := d.buildOne(context.Background(), folder, b, &transcript{}); err != nil || len(tries) != 2 || tries[0] != tries[1] || len(m.pauses) != 1 {
+		t.Error(err, tries, m.pauses)
+	}
+	tries, said = nil, "failed to resolve source metadata for ghcr.io/x/y: not found"
+	if err := d.buildOne(context.Background(), folder, b, &transcript{}); err == nil || len(tries) != 1 {
+		t.Error(err, tries)
+	}
 	// broken code is not built twice
 	tries, said = nil, "RUN npm ci did not complete successfully: exit code 1"
 	if err := d.buildOne(context.Background(), folder, b, &transcript{}); err == nil || len(tries) != 1 {

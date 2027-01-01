@@ -330,6 +330,19 @@ func TestDataOutlivesReleasesAndComesBack(t *testing.T) {
 		t.Errorf("\n%s", all)
 	}
 
+	// it drops the database as well, and a later one has it again: the volume was there all the time
+	database := s.plan.Database
+	s.plan.Database = nil
+	s.succeed(s.ship("four", goodImage))
+	if all := s.containers(); strings.Contains(all, "database") {
+		t.Errorf("\n%s", all)
+	}
+	s.plan.Database = database
+	s.succeed(s.ship("five", goodImage))
+	if sql("SELECT id FROM orders") != "7" {
+		t.Fatal("the data did not wait")
+	}
+
 	s.control.order(map[string]any{"kind": "DESTROY", "app": testApp, "final_backup": true})
 	gone, _ := s.work()
 	if !gone.OK || len(gone.Kept) != 1 || !strings.HasSuffix(gone.Kept[0], "-final.dump.gz") {

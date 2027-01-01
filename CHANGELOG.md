@@ -2,6 +2,11 @@
 
 The newest version stands on top. A version that is not released yet is released by itself, after every check is green ([release.yml](.github/workflows/release.yml)).
 
+## 0.5.1
+
+- A build waits and tries again when a registry is busy or away for a moment.
+- A release whose design has no database, cache or files any more ends well. Their containers stop and their volumes stay.
+
 ## 0.5.0
 
 - `ersava-agent copies files on` copies the files of applications too: the objects of their store and the folders on their volumes. Each file leaves once; a list for each day can be put back with `copies files back`.
