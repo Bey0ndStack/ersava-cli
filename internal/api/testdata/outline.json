@@ -872,6 +872,7 @@
    "approval": false,
    "branch": true,
    "on_push": false,
+   "repair_failed": false,
    "required_checks": false,
    "show_in_repository": false,
    "undo_failed": false,
@@ -1964,7 +1965,8 @@
   },
   "RunsRead": {
    "included": false,
-   "made": false
+   "made": false,
+   "ours": false
   },
   "SaidRead": {
    "at": false,
